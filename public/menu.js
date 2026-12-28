@@ -17,6 +17,12 @@ function draw() {
 }
 draw(); addEventListener('pageshow', draw); // à jour aussi au retour arrière
 
+// Chrome (Android) prévient quand l'installation est possible ; sur iPhone, c'est le menu Partager.
+let ask = null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; $('install').hidden = false; });
+addEventListener('appinstalled', () => { $('install').hidden = true; });
+$('install').onclick = () => { ask?.prompt(); ask = null; $('install').hidden = true; };
+
 $('joinForm').onsubmit = async e => {
   e.preventDefault();
   const code = $('code').value.trim().toUpperCase(), msg = t => { $('msg').textContent = t; };
