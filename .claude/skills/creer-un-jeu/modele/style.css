@@ -1,0 +1,14 @@
+/* Couleurs du jeu : fond, boutons, texte clair, accent, texte foncé */
+:root{--sea:#5b2a4e;--deep:#7d3f6b;--foam:#ffeedd;--red:#e0622b;--ink:#35152d}
+.btn{box-shadow:0 4px 0 #3b1732}.btn.main{box-shadow:0 4px 0 #9c3d13}
+#home{justify-content:flex-end;padding-inline:0;padding-top:0}
+.scene{flex:1;min-height:200px;width:100%;object-fit:cover;margin-bottom:18px}
+#game{overflow:hidden}
+#status{margin-top:auto}
+#board{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:min(100vw - 32px,100dvh - 190px,460px);aspect-ratio:1;margin-block:12px auto;touch-action:manipulation}
+#board button{border:0;border-radius:18px;background:var(--deep);box-shadow:0 5px 0 #3b1732;padding:16%;cursor:pointer;transition:opacity .2s}
+#board.idle button:not(.won){opacity:.75}
+#board button.won{background:var(--foam)}
+#board svg{display:block;width:100%;height:100%;fill:none;stroke-width:15;stroke-linecap:round;overflow:visible}
+#board .p0{stroke:#ffb43b}#board .p1{stroke:#69d2c8}
+#board .new{animation:drop .25s cubic-bezier(.2,1.5,.4,1)}@keyframes drop{from{transform:scale(0)}}

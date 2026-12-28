@@ -1,0 +1,64 @@
+---
+name: creer-un-jeu
+description: Créer un nouveau jeu dans l'appli « Jeux entre copains » (ou en remanier un), du choix des règles jusqu'à la mise en ligne. À utiliser dès que l'utilisateur demande d'ajouter un jeu au projet (« ajoute un puissance 4 », « fais-moi un nouveau jeu », « j'aimerais un petit bac »), contre l'ordinateur ou à distance avec un code.
+---
+
+# Créer un jeu
+
+L'utilisateur n'est pas développeur : parle-lui en français simple, sans jargon, et choisis toi-même tout ce qui est technique. Exigence de départ : **aussi fluide que Plato**, gratuit, jouable au doigt sur téléphone.
+
+## 1. Cadrer
+Si le jeu est nommé, prends ses règles les plus connues, annonce en une phrase celles que tu retiens, et avance. Ne pose une question que si deux versions donnent vraiment deux jeux différents.
+
+Convient : tour par tour, tirs calculés sur chaque téléphone (billard, mini-golf), quiz, dessin. Pour de l'action en direct (course, air hockey), préviens que ça dépend de la 4G : l'architecture envoie des coups, pas des images.
+
+## 2. Générer la base
+```
+npm install
+npm run nouveau-jeu -- puissance-4 "Puissance 4" "Aligne quatre jetons avant l'autre."
+```
+Cela crée `public/<id>/`, ses tests, et l'ajoute au menu (`public/jeux.js`). C'est un morpion complet : il marche déjà, remplace-le morceau par morceau. L'`id` ne change plus après la mise en ligne (liens, salons, parties enregistrées).
+
+| Fichier | Rôle |
+|---|---|
+| `regles.js` | Règles pures : `replay(starter, moves)` et `botMove(...)`. Ni DOM ni réseau. |
+| `app.js` | Affichage, toucher, animations. |
+| `index.html`, `style.css` | Accueil du jeu et plateau. |
+| `affiche.svg` | Illustration de la carte du menu (3:2, sans police externe). |
+| `tests/<id>.test.mjs`, `tests/<id>.duo.mjs` | Règles ; partie à deux téléphones. |
+
+Exemple plus riche (placement caché, glisser-déposer, effets) : `public/bataille/`.
+
+## 3. Les principes à garder
+- **L'état se déduit des coups.** On ne stocke que la liste des coups ; `replay` recalcule tout. C'est ce qui permet de reprendre après une coupure. `replay` ignore tout coup invalide ou hors tour : ce qui vient de la base n'est pas fiable.
+- **Réaction immédiate.** Jouer = `room.link.move(...)`. Firebase rappelle `onRound` localement aussitôt, sans attendre le réseau. N'ajoute jamais d'attente du serveur.
+- **Même résultat sur les deux téléphones.** Pas de `Math.random()` ni d'horloge dans `replay`. Un tirage se fait chez celui qui joue et part dans le coup, ou vient d'une graine envoyée par `setup`.
+- **Animer sans bloquer.** Seulement `transform` et `opacity`, ou le canvas de `fx.js`. Les coups en attente s'animent l'un après l'autre (`pump`). Une animation finit par `setTimeout`, jamais par `requestAnimationFrame` seul (il s'arrête quand l'onglet est caché). La variable `epoch` annule une animation quand on quitte ou recommence.
+- **Texte venu de l'autre joueur** : `textContent`, jamais `innerHTML`.
+
+## 4. Ce que fournit `public/commun/`
+`coque.js` gère pseudo, création de salon, code et invitation, présence, messages, revanche, reprise, son et bouton retour. Ne les réécris pas.
+- `start({ id, title, store, players, onRound, resumeBot, onHome })` : à appeler une fois, à la fin. `players` = nombre exact de joueurs (2 par défaut, 8 au plus) ; au-delà de 2, utilise `nameOf(place)` au lieu de `foeName()` et teste avec autant de téléphones, car aucun jeu ne l'a encore fait.
+- `onRound({ first, round, me, starter, moves, setup })` : appelé à chaque changement. `first` = début de manche ou retour dans la partie. Il peut être rappelé sans nouveau coup (présence, message).
+- `room.link.move(round, index, texte)` : coup, texte de 200 caractères au plus, `index` = nombre de coups déjà joués. `room.link.setup(round, texte)` : préparation par joueur, 2000 au plus, écrite une seule fois.
+- `show`, `say`, `bubble`, `sheet`, `goHome`, `leaveRoom`, `rematch`, `foeName`, `makeStore`, `wait`.
+- `fx.js` : `play('tap'|'turn'|'hit'|'splash'|'sunk'|'fire'|'win'|'lose')`, `boom`, `splash`, `shoot`. Ajoute des sons dans `SOUNDS`.
+- La page doit garder les identifiants `home`, `game`, `bar`, `status`, `resume`, `goFriend`.
+- La partie contre l'ordinateur est enregistrée sous la clé `bot` de son `store`, et effacée à la fin.
+
+Une modification de `commun/` touche tous les jeux : relance alors tous les tests.
+
+**Règles Firebase** : `setup` et `moves` suffisent, n'ajoute pas de champ. Si `database.rules.json` doit vraiment changer, l'utilisateur doit recoller son contenu dans la console Firebase, avant la mise en ligne : dis-le-lui clairement. Les données secrètes (cartes en main) sont lisibles par un joueur bricoleur ; signale-le si le jeu en dépend.
+
+## 5. Le look
+Chaque jeu a son propre univers : redéfinis `--sea` (fond), `--deep`, `--foam`, `--red`, `--ink` en tête de `style.css`, et dessine en SVG de vraies pièces reconnaissables, avec lumière et ombre. Pas de copie du bleu de la bataille navale, pas d'emoji en guise de pièces. L'affiche du menu montre le jeu en action. Cibles d'au moins 44 px (ou viser puis relâcher), tout visible sans défiler sur un iPhone SE (375 × 667), `prefers-reduced-motion` respecté.
+
+## 6. Vérifier
+```
+npm test
+SHOTS=/un/dossier npm run e2e -- tests/<id>.duo.mjs tests/menu.nav.mjs
+```
+Adapte les deux fichiers de tests au jeu : victoire, égalité, coup invalide, coup hors tour, rechargement en pleine partie, revanche, ordinateur qui ne joue jamais un coup interdit. **Regarde les captures** et corrige ce qui déborde ou manque de relief. Joue aussi une partie contre l'ordinateur dans le navigateur. Avant d'envoyer, lance `npm run e2e` en entier.
+
+## 7. Mettre en ligne
+Un envoi sur `main` publie le site (https://timoldo.github.io/jeux-copains/). N'envoie que si l'utilisateur a demandé le jeu ou la mise en ligne et que tous les tests passent, puis attends que l'action « Mise en ligne » soit au vert. Termine par le lien, les règles retenues, et ce qui n'a pas été testé sur de vrais téléphones.

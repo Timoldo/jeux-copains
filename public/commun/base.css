@@ -21,15 +21,7 @@ button,input{font:inherit;color:inherit}
 .icon svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;display:block;overflow:visible}
 header{display:flex;align-items:center;gap:2px;width:calc(100% + 20px);max-width:560px;min-height:52px;flex:none}
 header h2{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-
-#home{padding-inline:0;padding-top:0;background:var(--sea);justify-content:flex-end}
-.scene{flex:1;width:100%;min-height:220px;display:block}
-.bob{animation:bob 5s ease-in-out infinite alternate;transform-origin:200px 280px}
-@keyframes bob{from{transform:translateY(-2px) rotate(-1deg)}to{transform:translateY(5px) rotate(1.200deg)}}
-.w1{animation:wave 5s linear infinite}.w2{animation:wave 7s linear infinite reverse}
-@keyframes wave{to{transform:translateX(-100px)}}
 .menu{width:100%;max-width:440px;padding:18px 20px 6px;display:grid;gap:14px;text-align:center}
-
 .form{width:100%;max-width:440px;display:grid;gap:12px;margin-block:auto;padding-bottom:40px}
 .form label{font-weight:650}
 .form input{width:100%;height:52px;border:0;border-radius:12px;padding:0 16px;background:var(--foam);color:var(--ink);font-size:19px;user-select:text;-webkit-user-select:text}
@@ -39,53 +31,9 @@ hr{width:100%;border:0;border-top:2px dashed #fff3d640;margin:14px 0}
 #lobby{text-align:center}
 #roomCode{font:400 clamp(52px,17vw,76px)/1.1 Stencil,Impact,sans-serif;user-select:text;-webkit-user-select:text}
 .wait{animation:wait 1.200s ease-in-out infinite alternate}@keyframes wait{to{opacity:.5}}
-
-#game{overflow:hidden;--big:min(100vw - 32px,100dvh - 330px,560px);--small:clamp(128px,100dvh - var(--big) - 190px,230px)}
 #net{background:var(--foam);color:var(--ink);padding:4px 14px;border-radius:20px;font-weight:650;font-size:14px;position:absolute;top:calc(48px + env(safe-area-inset-top,0px));z-index:5}
-#top{display:flex;gap:18px;width:var(--big);min-width:290px;align-items:center;margin-block:auto}
-#mine{width:min(var(--small),54%);flex:none}
-#side{flex:1}
-h3{font-size:14px;font-weight:650;margin-bottom:4px}
-#todo{list-style:none;display:grid;gap:5px}
-#todo li{height:clamp(17px,3dvh,25px);transition:opacity .4s}
-#todo svg{height:100%;width:auto;display:block}
-#todo li.down{opacity:.28}
 #status{font:400 clamp(20px,6vw,26px)/1.1 Stencil,Impact,sans-serif;text-align:center;min-height:30px;margin-block:8px;transition:color .2s}
 #status.pop{animation:pop .3s ease-out}@keyframes pop{from{transform:scale(1.25)}}
-.board{position:relative;aspect-ratio:1;border-radius:3%;background:linear-gradient(160deg,#43b5b9,#1c8c9e);
-  box-shadow:0 0 0 3px var(--foam),0 8px 0 2px #063c49;contain:layout}
-.board::before{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(90deg,#ffffff4d 1px,transparent 1px) -1px 0/10% 100%,linear-gradient(#ffffff4d 1px,transparent 1px) 0 -1px/100% 10%}
-#foe{width:var(--big);flex:none;margin-bottom:auto;touch-action:none;cursor:crosshair;transition:filter .25s}
-#foe:focus{outline:none}
-#foe.idle{filter:saturate(.55) brightness(.82);cursor:default}
-#game.place #top{display:contents}#game.place #side,#game.place #foe,#game:not(.place) #placing{display:none}
-#game.place #mine{width:min(100vw - 32px,100dvh - 290px,560px);order:2}
-#game.place #status{order:1;margin-top:auto}
-#placing{order:3;width:100%;max-width:460px;display:grid;gap:14px;text-align:center;margin-block:20px auto}
-#game.place #mine .ship{touch-action:none;cursor:grab}
-#game.place #mine{touch-action:none}
-.ship,.mark,.aim{position:absolute;width:10%;height:10%;left:calc(var(--x)*10%);top:calc(var(--y)*10%)}
-.ship{width:calc(var(--s)*10%);transform-origin:calc(50%/var(--s)) 50%;transition:left .16s,top .16s,transform .18s}
-.ship.v{transform:rotate(90deg)}
-.ship svg{width:100%;height:100%;display:block;overflow:visible}
-.ship.drag{z-index:3;transition:transform .18s}
-.ship.drag svg{filter:drop-shadow(0 6px 3px #0005)}
-.ship.bad svg{filter:drop-shadow(0 0 0 var(--red)) drop-shadow(0 0 3px var(--red))}
-.ship.nope svg{animation:nope .25s}@keyframes nope{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
-.ship.ghost{opacity:.6}.ship.wreck svg{filter:brightness(.55) saturate(.6)}
-.mark{z-index:2;display:grid;place-items:center;pointer-events:none}
-.mark::after{content:"";border-radius:50%}
-.mark.m1::after{width:34%;height:34%;background:var(--foam)}
-.mark.m2::after,.mark.m3::after{width:58%;height:58%;background:radial-gradient(circle at 35% 30%,#ff8a6b,var(--red) 55%,#a52a17)}
-.mark.m3::after{width:40%;height:40%}
-.mark.new::after{animation:drop .28s cubic-bezier(.2,1.6,.4,1)}@keyframes drop{from{transform:scale(0)}}
-.mark.last{box-shadow:inset 0 0 0 2px #fff}
-.aim{pointer-events:none;z-index:4;border:3px solid var(--red);border-radius:18%;background:#fff6;display:none}
-.aim.on{display:block}
-.beam{position:absolute;pointer-events:none;background:#ffffff30;display:none}
-.aim.on~.beam{display:block}
-.beam.h{left:0;width:100%;height:10%;top:calc(var(--y)*10%)}.beam.w{top:0;height:100%;width:10%;left:calc(var(--x)*10%)}
-.board.shake{animation:shake .3s}@keyframes shake{20%{transform:translate(-5px,3px)}45%{transform:translate(5px,-3px)}70%{transform:translate(-3px,-2px)}}
 #fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:8}
 #bubble{position:fixed;left:50%;top:calc(62px + env(safe-area-inset-top,0px));transform:translateX(-50%);background:var(--foam);color:var(--ink);font-weight:650;font-size:18px;padding:10px 18px;border-radius:18px;z-index:9;animation:pop .25s;white-space:nowrap}
 #shade{position:fixed;inset:0;z-index:10;display:flex;align-items:flex-end;justify-content:center;background:#04303c80}
@@ -93,11 +41,5 @@ h3{font-size:14px;font-weight:650;margin-bottom:4px}
 @keyframes up{from{transform:translateY(100%)}}
 #sheet h2{font-size:32px}#sheet p{margin:8px 0 18px;font-size:17px}
 #sheetBtns{display:grid;gap:14px}
-@media(min-height:900px) and (min-width:600px){#game{--big:min(100dvh - 390px,560px)}}
-@media(orientation:landscape) and (max-height:560px){
-  .scene{min-height:0}#home{overflow:auto}h1{font-size:34px}
-  #game:not(.place){display:grid;grid-template:auto 1fr auto/1fr auto;column-gap:20px;--big:calc(100dvh - 32px)}
-  #game:not(.place) #foe{grid-area:1/2/4/3;margin:auto}#top{width:auto;grid-area:2/1}header{grid-area:1/1;width:100%}#status{grid-area:3/1}
-  #game.place{overflow-y:auto}#game.place #mine{width:min(100vw - 32px,100dvh - 60px)}
-}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.back{color:inherit;font-weight:650;padding:10px;justify-self:center;text-underline-offset:4px}

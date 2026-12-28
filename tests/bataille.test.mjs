@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { randomFleet, encode, decode, canPlace, cellsOf, replay, botShot, SUNK } from '../public/engine.js';
+import { randomFleet, encode, decode, canPlace, cellsOf, replay, botShot, SUNK } from '../public/bataille/engine.js';
 
 test('flottes au hasard valides et réversibles', () => {
   for (let i = 0; i < 500; i++) {

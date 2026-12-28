@@ -8,11 +8,12 @@
         ".write": "$code.matches(/^[A-Z0-9]{5}$/) && newData.exists() && (!data.exists() || data.child('createdAt').val() < now - 172800000)",
         ".validate": "newData.hasChildren(['createdAt', 'starter', 'players'])",
         "createdAt": { ".validate": "newData.val() === now || newData.val() === data.val()" },
+        "game": { ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9-]{2,30}$/)" },
         "starter": { ".validate": "newData.val() === 0 || newData.val() === 1" },
         "players": {
           "$p": {
             ".write": "root.child('rooms').child($code).exists() && !data.exists()",
-            ".validate": "($p === '0' || $p === '1') && newData.hasChildren(['id', 'name'])",
+            ".validate": "$p.matches(/^[0-7]$/) && newData.hasChildren(['id', 'name'])",
             "id": { ".validate": "newData.isString() && newData.val().length <= 40" },
             "name": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 14" },
             "$other": { ".validate": false }
@@ -24,7 +25,22 @@
             "fleets": {
               "$p": {
                 ".write": "root.child('rooms').child($code).exists() && !data.exists()",
-                ".validate": "($p === '0' || $p === '1') && newData.isString() && newData.val().matches(/^([0-9][0-9][hv]){5}$/)"
+                ".validate": "$p.matches(/^[0-7]$/) && newData.isString() && newData.val().matches(/^([0-9][0-9][hv]){5}$/)"
+              }
+            },
+            "setup": {
+              "$p": {
+                ".write": "root.child('rooms').child($code).exists() && !data.exists()",
+                ".validate": "$p.matches(/^[0-7]$/) && newData.isString() && newData.val().length <= 2000"
+              }
+            },
+            "moves": {
+              "$i": {
+                ".write": "root.child('rooms').child($code).exists() && !data.exists()",
+                ".validate": "$i.matches(/^[0-9]{1,4}$/) && newData.hasChildren(['p', 'v'])",
+                "p": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 7" },
+                "v": { ".validate": "newData.isString() && newData.val().length <= 200" },
+                "$other": { ".validate": false }
               }
             },
             "shots": {
@@ -42,13 +58,13 @@
         "want": {
           "$p": {
             ".write": "root.child('rooms').child($code).exists()",
-            ".validate": "($p === '0' || $p === '1') && newData.isNumber() && newData.val() < 1000"
+            ".validate": "$p.matches(/^[0-7]$/) && newData.isNumber() && newData.val() < 1000"
           }
         },
         "say": {
           "$p": {
             ".write": "root.child('rooms').child($code).exists()",
-            ".validate": "($p === '0' || $p === '1') && newData.hasChildren(['m', 'n'])",
+            ".validate": "$p.matches(/^[0-7]$/) && newData.hasChildren(['m', 'n'])",
             "m": { ".validate": "newData.isNumber()" },
             "n": { ".validate": "newData.isNumber()" },
             "$other": { ".validate": false }
@@ -57,7 +73,7 @@
         "presence": {
           "$p": {
             ".write": "root.child('rooms').child($code).exists()",
-            ".validate": "($p === '0' || $p === '1') && newData.isString() && newData.val().length <= 4"
+            ".validate": "$p.matches(/^[0-7]$/) && newData.isString() && newData.val().length <= 4"
           }
         },
         "$other": { ".validate": false }

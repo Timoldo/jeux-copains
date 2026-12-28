@@ -3,6 +3,7 @@
 // s'affiche donc sans attendre le réseau, et part plus tard si la connexion saute.
 import { DATABASE_URL } from './config.js';
 const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // sans I, L, O, 0, 1
+const FIRST = 'bataille'; // ses salons ne portent pas de champ `game`
 let fb, db;
 
 export const configured = () => !!DATABASE_URL;
@@ -17,32 +18,41 @@ async function open() {
 const limit = (p, ms = 12000) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('timeout')), ms))]);
 const newCode = () => Array.from(crypto.getRandomValues(new Uint32Array(5)), n => LETTERS[n % LETTERS.length]).join('');
 
-export async function createRoom(id, name) {
+export async function createRoom(id, name, game) {
   await open();
   for (let t = 0; ; t++) {
     const code = newCode();
     try {
       await limit(fb.set(fb.ref(db, 'rooms/' + code), {
         createdAt: fb.serverTimestamp(), starter: Math.random() < 0.5 ? 0 : 1, players: { 0: { id, name } },
+        ...(game !== FIRST && { game }),
       }));
       return { code, me: 0 };
     } catch (e) { if (t >= 2 || e.message === 'timeout') throw e; }
   }
 }
 
-// Renvoie { code, me } ou lève une erreur 'absent' / 'complet'.
-export async function joinRoom(code, id, name) {
+// À quel jeu appartient ce code ? null s'il n'existe pas.
+export async function gameOf(code) {
+  await open();
+  const room = (await limit(fb.get(fb.ref(db, 'rooms/' + code)))).val();
+  return room && (room.game || FIRST);
+}
+
+// Renvoie { code, me } ou lève 'absent', 'autre' (code d'un autre jeu) ou 'complet'.
+export async function joinRoom(code, id, name, game, seats = 2) {
   await open();
   const room = (await limit(fb.get(fb.ref(db, 'rooms/' + code)))).val();
   if (!room) throw new Error('absent');
+  if ((room.game || FIRST) !== game) throw new Error('autre');
   const p = room.players || {};
-  if (p[0]?.id === id) return { code, me: 0 };
-  if (p[1] && p[1].id !== id) throw new Error('complet');
-  if (!p[1]) {
-    try { await limit(fb.set(fb.ref(db, `rooms/${code}/players/1`), { id, name })); }
-    catch (e) { throw e.message === 'timeout' ? e : new Error('complet'); }
+  for (let me = 0; me < seats; me++) if (p[me]?.id === id) return { code, me };
+  for (let me = 1; me < seats; me++) {
+    if (p[me]) continue;
+    try { await limit(fb.set(fb.ref(db, `rooms/${code}/players/${me}`), { id, name })); return { code, me }; }
+    catch (e) { if (e.message === 'timeout') throw e; } // place prise entre-temps : la suivante
   }
-  return { code, me: 1 };
+  throw new Error('complet');
 }
 
 export function watch({ code, me }, onRoom, onLink) {
@@ -57,6 +67,10 @@ export function watch({ code, me }, onRoom, onLink) {
     }),
   ];
   return {
+    // générique, pour tous les nouveaux jeux : v est toujours un texte
+    setup: (round, v) => put(`rounds/${round}/setup/${me}`, v),
+    move: (round, i, v) => put(`rounds/${round}/moves/${i}`, { p: me, v }),
+    // propre à la bataille navale
     fleet: (round, text) => put(`rounds/${round}/fleets/${me}`, text),
     shot: (round, i, c) => put(`rounds/${round}/shots/${i}`, { p: me, c }),
     want: round => put('want/' + me, round),

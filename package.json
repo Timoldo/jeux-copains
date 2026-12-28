@@ -4,8 +4,10 @@
   "type": "module",
   "scripts": {
     "start": "npx http-server public -p 8080 -c-1",
-    "test": "node --test tests/engine.test.mjs",
-    "vendor": "esbuild tools/firebase-entry.js --bundle --format=esm --minify --outfile=public/vendor/firebase.js"
+    "test": "node --test tests/*.test.mjs",
+    "vendor": "esbuild tools/firebase-entry.js --bundle --format=esm --minify --outfile=public/commun/vendor/firebase.js",
+    "e2e": "tests/lancer.sh",
+    "nouveau-jeu": "node .claude/skills/creer-un-jeu/nouveau.mjs"
   },
   "devDependencies": {
     "@fontsource-variable/saira": "^6.0.1",

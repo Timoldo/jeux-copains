@@ -1,0 +1,164 @@
+// Coque commune à tous les jeux : écrans, messages, son, salon à distance, revanche, reprise.
+// Un jeu appelle start({...}) et ne s'occupe que de ses règles et de son affichage.
+import * as fx from './fx.js';
+import * as net from './net.js';
+
+export const $ = id => document.getElementById(id);
+export const wait = ms => new Promise(r => setTimeout(r, ms));
+export const makeStore = prefix => ({
+  get(k) { try { return JSON.parse(localStorage.getItem(prefix + k)); } catch { return null; } },
+  set(k, v) { try { v == null ? localStorage.removeItem(prefix + k) : localStorage.setItem(prefix + k, JSON.stringify(v)); } catch { /* navigation privée */ } },
+});
+// identité, pseudo et son sont partagés entre les jeux (préfixe historique « bn- »)
+const shared = makeStore('bn-');
+const uid = shared.get('id') || Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join('');
+shared.set('id', uid);
+const PHRASES = ['Bien joué !', 'Aïe !', 'Même pas peur', 'À toi !', 'Quelle chance…', 'On se refait ça ?'];
+
+document.body.insertAdjacentHTML('beforeend', `
+<main id="friend" class="screen" hidden>
+  <header><button class="icon" id="friendBack" aria-label="Retour"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Jouer avec un ami</h2></header>
+  <div class="form" id="friendForm">
+    <label for="name">Ton pseudo</label>
+    <input id="name" maxlength="14" autocomplete="nickname" placeholder="Capitaine">
+    <button id="create" class="btn main">Créer une partie</button>
+    <hr>
+    <label for="code">Tu as reçu un code ?</label>
+    <div class="row"><input id="code" maxlength="5" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="K7PX2"><button id="join" class="btn">Rejoindre</button></div>
+    <p id="friendMsg" role="alert"></p>
+  </div>
+  <div class="form" id="lobby" hidden>
+    <p>Envoie ce code à ton ami :</p>
+    <output id="roomCode"></output>
+    <button id="share" class="btn main">Envoyer l'invitation</button>
+    <p id="lobbyMsg" class="wait">En attente de ton ami…</p>
+  </div>
+</main>
+<div id="bubble" role="status" hidden></div>
+<div id="shade" hidden><div id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"><h2 id="sheetTitle"></h2><p id="sheetText"></p><div id="sheetBtns"></div></div></div>`);
+$('bar').innerHTML = `
+<button id="quit" class="icon" aria-label="Quitter la partie"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+<h2 id="versus"></h2>
+<button id="talk" class="icon" aria-label="Envoyer un message" hidden><svg viewBox="0 0 24 24"><path d="M4 5h16v11H10l-5 4v-4H4z"/></svg></button>
+<button id="sound" class="icon" aria-label="Son"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="on" d="M16 9q3 3 0 6M18.5 6.5q5 5.5 0 11"/><path class="off" d="M16.5 9.5l5 5M21.5 9.5l-5 5"/></svg></button>`;
+$('bar').insertAdjacentHTML('afterend', '<p id="net" role="status" hidden></p>');
+
+/* ---------- écrans et messages ---------- */
+export function show(id) {
+  document.querySelectorAll('.screen').forEach(s => { s.hidden = s.id !== id; });
+  if (id === 'home') $('resume').hidden = !(game.store.get('room') || game.store.get('bot'));
+}
+export function sheet(title, text, buttons) {
+  $('sheetTitle').textContent = title; $('sheetText').textContent = text;
+  $('sheetBtns').replaceChildren(...buttons.map(([label, fn, main]) => {
+    const b = document.createElement('button'); b.className = 'btn' + (main ? ' main' : ''); b.textContent = label;
+    b.onclick = () => { closeSheet(); fn?.(); }; return b;
+  }));
+  $('shade').hidden = false; $('sheetBtns').firstChild.focus({ preventScroll: true });
+}
+export const closeSheet = () => { $('shade').hidden = true; };
+export function say(text) { const s = $('status'); if (s.textContent === text) return; s.textContent = text; s.classList.remove('pop'); void s.offsetWidth; s.classList.add('pop'); }
+let bubbleT;
+export function bubble(text) { $('bubble').textContent = text; $('bubble').hidden = false; clearTimeout(bubbleT); bubbleT = setTimeout(() => { $('bubble').hidden = true; }, 2600); }
+
+/* ---------- partie à distance ---------- */
+let game = null;
+export let room = null; // { code, me, link, round, view, data, online }
+export const nameOf = seat => room?.data?.players?.[seat]?.name || 'Ton ami';
+export const foeName = () => nameOf(1 - room?.me);
+export function goHome() { game.onHome(); closeSheet(); show('home'); }
+export function leaveRoom() { room?.link?.stop(true); room = null; game.store.set('room', null); $('net').hidden = true; goHome(); }
+export function rematch() { if (room) room.link.want(room.round + 1); }
+
+const friendMsg = t => { $('friendMsg').textContent = t; };
+function friendScreen(code = '') {
+  $('friendForm').hidden = false; $('lobby').hidden = true; $('code').value = code; $('name').value = shared.get('name') || '';
+  $('create').disabled = $('join').disabled = !net.configured();
+  friendMsg(net.configured() ? '' : 'Le jeu à distance n’est pas activé sur cette version.');
+  show('friend');
+}
+async function connect(action) {
+  const name = $('name').value.trim().slice(0, 14) || 'Capitaine'; shared.set('name', name);
+  $('create').disabled = $('join').disabled = true; friendMsg('Connexion…');
+  try { enter(await action(name)); friendMsg(''); }
+  catch (e) {
+    console.warn(e);
+    if (e.message === 'absent') game.store.set('room', null);
+    friendMsg({ absent: 'Aucune partie avec ce code. Vérifie-le avec ton ami.', complet: 'Cette partie est déjà complète.', autre: 'Ce code est pour un autre jeu. Entre-le dans le menu « Tous les jeux ».' }[e.message] || 'Connexion impossible. Vérifie ton réseau et réessaie.');
+  }
+  $('create').disabled = $('join').disabled = false;
+}
+function enter(r) {
+  room?.link?.stop(true);
+  const mine = room = { ...r, round: null, view: '', link: null, data: null, online: true, said: null };
+  game.store.set('room', r); $('talk').hidden = false;
+  if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+  // le premier état peut arriver pendant watch() : on le traite une fois link prêt
+  mine.link = net.watch(r, d => queueMicrotask(() => { if (room === mine) onRoom(d); }), on => { mine.online = on; if (room === mine) banner(); });
+}
+const others = () => Object.keys(Array.from({ length: game.players })).map(Number).filter(i => i !== room.me);
+function banner() {
+  const say = i => ({ left: `${nameOf(i)} a quitté la partie`, off: `${nameOf(i)} est hors ligne` })[room.data?.presence?.[i]];
+  const t = !room ? '' : !room.online ? 'Reconnexion…' : others().map(say).find(Boolean) || '';
+  $('net').textContent = t; $('net').hidden = !t;
+}
+// Toute la partie se déduit de l'état du salon : revenir après une coupure suffit à reprendre.
+function onRoom(d) {
+  if (!d?.players?.[0]) { if (d === null) leaveRoom(); return; }
+  room.data = d;
+  if (others().some(i => !d.players[i])) {
+    if (room.view !== 'lobby') { room.view = 'lobby'; $('friendForm').hidden = true; $('lobby').hidden = false; $('roomCode').textContent = room.code; show('friend'); }
+    return;
+  }
+  banner(); $('versus').textContent = 'Contre ' + others().map(nameOf).join(', ');
+  const said = {};
+  for (const i of others()) {
+    const line = d.say?.[i]; said[i] = line?.n || 0;
+    if (room.said && line && line.n !== room.said[i] && PHRASES[line.m]) bubble(PHRASES[line.m]);
+  }
+  room.said = said;
+  const want = d.want?.[room.me] || 0;
+  if (room.round !== want) { room.round = want; room.view = ''; closeSheet(); }
+  for (const i of others()) if ((d.want?.[i] || 0) > want && room.asked !== d.want[i]) { room.asked = d.want[i]; bubble(`${nameOf(i)} veut une revanche !`); }
+  const R = d.rounds?.[want] || {}, moves = [];
+  for (let i = 0; R.moves?.[i]; i++) moves.push(R.moves[i]);
+  // `first` : premier passage pour cette manche (ou retour dans la partie)
+  const first = room.view !== 'round' ; room.view = 'round';
+  game.onRound({ first, round: want, me: room.me, starter: (d.starter + want) % game.players, moves, setup: R.setup || {}, raw: R });
+}
+
+/* ---------- démarrage ---------- */
+let sayN = Date.now();
+export function start(g) {
+  game = { players: 2, onHome() {}, ...g };
+  $('create').onclick = () => connect(name => net.createRoom(uid, name, game.id));
+  const join = code => connect(name => net.joinRoom(code, uid, name, game.id, game.players));
+  $('join').onclick = () => { const code = $('code').value.trim().toUpperCase(); if (!/^[A-Z0-9]{5}$/.test(code)) return friendMsg('Le code fait 5 caractères.'); join(code); };
+  $('code').onkeydown = e => { if (e.key === 'Enter') $('join').click(); };
+  $('friendBack').onclick = () => room ? leaveRoom() : goHome();
+  $('goFriend').onclick = () => friendScreen();
+  $('talk').onclick = () => sheet('Dis quelque chose', '', [...PHRASES.map((t, i) => [t, () => room?.link.say(i, ++sayN)]), ['Fermer', null, 1]]);
+  $('share').onclick = async () => {
+    const url = `${location.origin}${location.pathname}#${room.code}`, text = `On joue ? ${game.title}, code : ${room.code}`;
+    if (navigator.share) { try { await navigator.share({ title: game.title, text, url }); } catch { /* annulé */ } return; }
+    try { await navigator.clipboard.writeText(`${text}\n${url}`); $('share').textContent = 'Invitation copiée'; setTimeout(() => { $('share').textContent = 'Envoyer l\'invitation'; }, 2000); } catch { /* le code reste affiché */ }
+  };
+  $('quit').onclick = () => {
+    if (!room) return goHome(); // la partie contre l'ordinateur est gardée
+    sheet('Quitter la partie ?', 'Ton ami sera prévenu.', [['Continuer à jouer', null, 1], ['Quitter', leaveRoom]]);
+  };
+  const resume = () => {
+    const r = game.store.get('room'), b = game.store.get('bot');
+    if (r && net.configured()) { friendScreen(); join(r.code); } else if (b) { $('talk').hidden = true; game.resumeBot(b); }
+  };
+  $('resume').onclick = resume;
+  let muted = !!shared.get('mute');
+  const draw = () => { fx.setMuted(muted); $('sound').querySelector('.on').style.display = muted ? 'none' : ''; $('sound').querySelector('.off').style.display = muted ? '' : 'none'; $('sound').setAttribute('aria-pressed', !muted); };
+  $('sound').onclick = () => { muted = !muted; shared.set('mute', muted); draw(); }; draw();
+  addEventListener('pointerdown', fx.unlock, true); addEventListener('pointerup', fx.unlock, true);
+  const invited = () => { const c = location.hash.slice(1).toUpperCase(); return /^[A-Z0-9]{5}$/.test(c) ? c : ''; };
+  if (invited()) friendScreen(invited());
+  else { show('home'); if (game.store.get('room') && net.configured()) resume(); }
+  addEventListener('hashchange', () => { if (invited() && !room) friendScreen(invited()); });
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('../sw.js').catch(() => {});
+}

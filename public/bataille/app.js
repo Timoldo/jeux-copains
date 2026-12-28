@@ -1,39 +1,11 @@
 import { N, SHIPS, randomFleet, encode, decode, canPlace, cellsOf, replay, botShot } from './engine.js';
 import { shipSvg } from './ships.js';
-import * as fx from './fx.js';
-import * as net from './net.js';
+import * as fx from '../commun/fx.js';
+import { $, wait, makeStore, show, sheet, closeSheet, say, room, foeName as friendName, goHome, leaveRoom, rematch, start } from '../commun/coque.js';
 
-const $ = id => document.getElementById(id);
-const store = {
-  get(k) { try { return JSON.parse(localStorage.getItem('bn-' + k)); } catch { return null; } },
-  set(k, v) { try { v == null ? localStorage.removeItem('bn-' + k) : localStorage.setItem('bn-' + k, JSON.stringify(v)); } catch { /* navigation privée */ } },
-};
-const uid = store.get('id') || Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join('');
-store.set('id', uid);
-const wait = ms => new Promise(r => setTimeout(r, ms));
-const PHRASES = ['Bien joué !', 'Aïe !', 'Même pas peur', 'À toi !', 'Quelle chance…', 'On se refait ça ?'];
-
+const store = makeStore('bn-');
 // Partie en cours. G.fleets/shots = vérité ; `shown` = nombre de tirs déjà animés.
 let G = null, busy = false, epoch = 0;
-let room = null; // { code, me, link, round, data, lastSay }
-
-/* ---------- écrans ---------- */
-function show(id) {
-  for (const s of ['home', 'friend', 'game']) $(s).hidden = s !== id;
-  if (id === 'home') $('resume').hidden = !(store.get('room') || store.get('bot'));
-}
-function sheet(title, text, buttons) {
-  $('sheetTitle').textContent = title; $('sheetText').textContent = text;
-  $('sheetBtns').replaceChildren(...buttons.map(([label, fn, main]) => {
-    const b = document.createElement('button'); b.className = 'btn' + (main ? ' main' : ''); b.textContent = label;
-    b.onclick = () => { closeSheet(); fn?.(); }; return b;
-  }));
-  $('shade').hidden = false; $('sheetBtns').firstChild.focus({ preventScroll: true });
-}
-const closeSheet = () => { $('shade').hidden = true; };
-function say(text) { const s = $('status'); if (s.textContent === text) return; s.textContent = text; s.classList.remove('pop'); void s.offsetWidth; s.classList.add('pop'); }
-let bubbleT;
-function bubble(text) { $('bubble').textContent = text; $('bubble').hidden = false; clearTimeout(bubbleT); bubbleT = setTimeout(() => { $('bubble').hidden = true; }, 2600); }
 
 /* ---------- grilles ---------- */
 function put(el, c) { el.style.setProperty('--x', c % N); el.style.setProperty('--y', Math.floor(c / N)); }
@@ -135,7 +107,7 @@ $('mine').addEventListener('pointerup', e => drop(e, false));
 $('mine').addEventListener('pointercancel', e => drop(e, true));
 
 /* ---------- partie ---------- */
-const foeName = () => G?.name || room?.data?.players?.[1 - room.me]?.name || 'Ton ami';
+const foeName = () => G?.name || friendName();
 function startGame(g) {
   epoch++; busy = false; G = g; G.ended = false;
   $('game').classList.remove('place'); show('game');
@@ -234,105 +206,25 @@ function newBot(bot) {
   placing(f => { startGame({ bot, name: botName(bot), me: 0, starter: Math.random() < 0.5 ? 0 : 1, fleets: [f.map(s => ({ ...s })), randomFleet()], shots: [] }); saveBot(); });
 }
 function resumeBot(s) {
-  const fleets = s.fleets.map(decode); if (fleets.includes(null)) { store.set('bot', null); return show('home'); }
-  $('talk').hidden = true; startGame({ ...s, fleets, me: 0, name: botName(s.bot) });
+  const fleets = s.fleets.map(decode); if (fleets.includes(null)) { store.set('bot', null); return goHome(); }
+  startGame({ ...s, fleets, me: 0, name: botName(s.bot) });
 }
-function goHome() { epoch++; G = null; busy = false; closeSheet(); show('home'); }
+$('botEasy').onclick = () => newBot('easy'); $('botHard').onclick = () => newBot('hard');
+addEventListener('contextmenu', e => { if (e.target.closest('.board')) e.preventDefault(); });
 
 /* ---------- à distance ---------- */
-const friendMsg = t => { $('friendMsg').textContent = t; };
-function friendScreen(code = '') {
-  $('friendForm').hidden = false; $('lobby').hidden = true; $('code').value = code; $('name').value = store.get('name') || '';
-  $('create').disabled = $('join').disabled = !net.configured();
-  friendMsg(net.configured() ? '' : 'Le jeu à distance n’est pas encore activé sur cette version. En attendant, joue contre l’ordinateur.');
-  show('friend');
-}
-async function connect(action) {
-  const name = $('name').value.trim().slice(0, 14) || 'Capitaine'; store.set('name', name);
-  $('create').disabled = $('join').disabled = true; friendMsg('Connexion…');
-  try { enter(await action(name)); friendMsg(''); }
-  catch (e) {
-    console.warn(e);
-    friendMsg({ absent: 'Aucune partie avec ce code. Vérifie-le avec ton ami.', complet: 'Cette partie a déjà ses deux joueurs.' }[e.message] || 'Connexion impossible. Vérifie ton réseau et réessaie.');
-  }
-  $('create').disabled = $('join').disabled = false;
-}
-$('create').onclick = () => connect(name => net.createRoom(uid, name));
-$('join').onclick = () => { const code = $('code').value.trim().toUpperCase(); if (!/^[A-Z0-9]{5}$/.test(code)) return friendMsg('Le code fait 5 caractères.'); connect(name => net.joinRoom(code, uid, name)); };
-$('code').onkeydown = e => { if (e.key === 'Enter') $('join').click(); };
-
-function enter(r) {
-  room?.link?.stop(true);
-  const mine = room = { ...r, round: null, view: '', link: null, data: null, online: true, lastSay: null };
-  store.set('room', r); $('talk').hidden = false;
-  if (location.hash) history.replaceState(null, '', location.pathname + location.search);
-  // le premier état peut arriver pendant watch() : on le traite une fois link prêt
-  mine.link = net.watch(r, d => queueMicrotask(() => { if (room === mine) onRoom(d); }), on => { mine.online = on; if (room === mine) banner(); });
-}
-const linkUrl = () => location.origin + location.pathname + '#' + room.code;
-function banner() {
-  const p = room?.data?.presence?.[1 - room.me];
-  const t = !room ? '' : !room.online ? 'Reconnexion…' : p === 'left' ? `${foeName()} a quitté la partie` : p === 'off' ? `${foeName()} est hors ligne` : '';
-  $('net').textContent = t; $('net').hidden = !t;
-}
-// Toute la partie se déduit de l'état de la salle : revenir après une coupure suffit à reprendre.
-function onRoom(d) {
-  if (!d?.players?.[0]) { if (d === null) leaveRoom(); return; }
-  room.data = d; const foe = 1 - room.me;
-  if (!d.players[1]) {
-    if (room.view !== 'lobby') { room.view = 'lobby'; $('friendForm').hidden = true; $('lobby').hidden = false; $('roomCode').textContent = room.code; show('friend'); }
-    return;
-  }
-  banner();
-  const line = d.say?.[foe];
-  if (line && room.lastSay !== null && line.n !== room.lastSay && PHRASES[line.m]) bubble(PHRASES[line.m]);
-  room.lastSay = line ? line.n : 0;
-  const want = d.want?.[room.me] || 0, theirs = d.want?.[foe] || 0;
-  if (room.round !== want) { room.round = want; room.view = ''; closeSheet(); }
-  if (theirs > want && room.asked !== theirs) { room.asked = theirs; bubble(`${foeName()} veut une revanche !`); }
-  const R = d.rounds?.[want] || {}, mine = decode(R.fleets?.[room.me]), other = decode(R.fleets?.[foe]);
-  const shots = []; for (let i = 0; R.shots?.[i]; i++) shots.push(R.shots[i]);
+let stage = ''; // 'place' puis 'play', pour la manche en cours
+function onRound({ first, me, starter, raw }) {
+  if (first) stage = '';
+  const mine = decode(raw.fleets?.[me]), other = decode(raw.fleets?.[1 - me]);
+  const shots = []; for (let i = 0; raw.shots?.[i]; i++) shots.push(raw.shots[i]);
   if (!mine || !other) {
-    if (!room.view) { room.view = 'place'; placing(f => room.link.fleet(room.round, encode(f))); $('versus').textContent = 'Contre ' + foeName(); fx.play('turn'); }
+    if (!stage) { stage = 'place'; placing(f => room.link.fleet(room.round, encode(f))); fx.play('turn'); }
     if (mine) lockPlacement(mine);
     return;
   }
-  if (room.view !== 'play') {
-    room.view = 'play';
-    return startGame({ name: foeName(), me: room.me, starter: (d.starter + want) % 2, fleets: room.me ? [other, mine] : [mine, other], shots });
-  }
+  if (stage !== 'play') { stage = 'play'; return startGame({ name: friendName(), me, starter, fleets: me ? [other, mine] : [mine, other], shots }); }
   if (shots.length < G.shots.length) { G.shots = shots; G.shown = Math.min(G.shown, shots.length); epoch++; busy = false; drawGame(G.shown); } // tir refusé par le serveur
   G.shots = shots; pump();
 }
-function rematch() { if (!room) return; room.link.want(room.round + 1); }
-function leaveRoom() { room?.link?.stop(true); room = null; store.set('room', null); $('net').hidden = true; goHome(); }
-$('share').onclick = async () => {
-  const url = linkUrl(), text = `On joue à la bataille navale ? Code : ${room.code}`;
-  if (navigator.share) { try { await navigator.share({ title: 'Bataille navale', text, url }); } catch { /* annulé */ } return; }
-  try { await navigator.clipboard.writeText(`${text}\n${url}`); $('share').textContent = 'Invitation copiée'; setTimeout(() => { $('share').textContent = 'Envoyer l\'invitation'; }, 2000); } catch { /* le code reste affiché */ }
-};
-let sayN = Date.now();
-$('talk').onclick = () => sheet('Dis quelque chose', '', [...PHRASES.map((t, i) => [t, () => room?.link.say(i, ++sayN)]), ['Fermer', null, 1]]);
-
-/* ---------- boutons ---------- */
-document.querySelectorAll('[data-home]').forEach(b => { b.onclick = () => room ? leaveRoom() : goHome(); });
-$('goFriend').onclick = () => friendScreen();
-$('botEasy').onclick = () => newBot('easy'); $('botHard').onclick = () => newBot('hard');
-function resume() { const r = store.get('room'), b = store.get('bot'); if (r && net.configured()) reopen(r); else if (b) resumeBot(b); }
-async function reopen(r) { friendScreen(); await connect(name => net.joinRoom(r.code, uid, name)); if (!room && $('friendMsg').textContent.startsWith('Aucune')) store.set('room', null); }
-$('resume').onclick = resume;
-$('quit').onclick = () => {
-  if (!room) return goHome(); // la partie contre l'ordinateur est gardée
-  sheet('Quitter la partie ?', 'Ton ami sera prévenu.', [['Continuer à jouer', null, 1], ['Quitter', leaveRoom]]);
-};
-let muted = !!store.get('mute');
-function drawSound() { fx.setMuted(muted); $('sound').querySelector('.on').style.display = muted ? 'none' : ''; $('sound').querySelector('.off').style.display = muted ? '' : 'none'; $('sound').setAttribute('aria-pressed', !muted); }
-$('sound').onclick = () => { muted = !muted; store.set('mute', muted); drawSound(); }; drawSound();
-addEventListener('pointerdown', fx.unlock, true); addEventListener('pointerup', fx.unlock, true);
-addEventListener('contextmenu', e => { if (e.target.closest('.board')) e.preventDefault(); });
-
-const invited = location.hash.slice(1).toUpperCase();
-if (/^[A-Z0-9]{5}$/.test(invited)) friendScreen(invited);
-else { show('home'); if (store.get('room') && net.configured()) resume(); }
-addEventListener('hashchange', () => { const c = location.hash.slice(1).toUpperCase(); if (/^[A-Z0-9]{5}$/.test(c) && !room) friendScreen(c); });
-if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+start({ id: 'bataille', title: 'Bataille navale', store, onRound, resumeBot, onHome() { epoch++; G = null; busy = false; } });

@@ -1,5 +1,5 @@
 // Effets : obus, gerbes et explosions sur un seul canvas, plus les sons synthétisés.
-const cv = document.getElementById('fx'), g = cv.getContext('2d');
+const cv = document.body.appendChild(Object.assign(document.createElement('canvas'), { id: 'fx' })), g = cv.getContext('2d');
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 let W, H, parts = [], shells = [], last = 0, running = false;
 function size() {
