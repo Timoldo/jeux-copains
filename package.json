@@ -1,0 +1,17 @@
+{
+  "name": "jeux-copains",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "npx http-server public -p 8080 -c-1",
+    "test": "node --test tests/engine.test.mjs",
+    "vendor": "esbuild tools/firebase-entry.js --bundle --format=esm --minify --outfile=public/vendor/firebase.js"
+  },
+  "devDependencies": {
+    "@fontsource-variable/saira": "^6.0.1",
+    "@fontsource/saira-stencil-one": "^6.0.1",
+    "esbuild": "^0.28.2",
+    "firebase": "^13.5.1",
+    "http-server": "^14.1.1"
+  }
+}

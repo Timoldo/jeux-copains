@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Bataille navale</title>
+<meta name="claude:search" content="Jeu de bataille navale en français pour téléphone. On place cinq bateaux sur une grille de 10 par 10, puis on tire à tour de rôle, contre l'ordinateur ou contre un ami à distance avec un code de partie. Mer turquoise, bateaux dessinés vus du dessus, explosions animées. Aussi appelé Battleship.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b6a7d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Bataille">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/180.png">
+<link rel="icon" href="icons/192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="home" class="screen">
+  <svg class="scene" viewBox="0 0 400 420" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <defs>
+      <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffd9a0"/><stop offset="1" stop-color="#ff9c78"/></linearGradient>
+      <linearGradient id="hull" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#5b7480"/><stop offset="1" stop-color="#334a57"/></linearGradient>
+    </defs>
+    <path fill="url(#sky)" d="M-400-400H800V420H-400z"/>
+    <circle cx="292" cy="168" r="58" fill="#fff3d6"/>
+    <path fill="#fff" opacity=".55" d="M20 96q14-22 36-10 16-20 38-2 22-6 26 12zM248 62q10-14 26-6 14-12 28 0 16-2 18 6z"/>
+    <path fill="#d9786a" d="M-400 262v-14q330 6 372-26 34-24 60-6 30 22 62 28 40 8 70 18z"/>
+    <path fill="#4fb0b0" d="M-400 256H800v40H-400z"/>
+    <path fill="#fff3d6" opacity=".6" d="M240 262h104v4H240zM256 272h72v3h-72zM270 281h44v3h-44z"/>
+    <g class="bob">
+      <path fill="#334a57" d="M196 92h5v80h-5zM172 112h53v4h-53zM180 128h37v3h-37z"/>
+      <path fill="#e8452c" d="M201 92q14 4 28 0v16q-14 4-28 0z"/>
+      <path fill="#7f97a0" d="M150 172h92l8 30H142z"/><path fill="#a9bcc1" d="M150 172h40l-4 30h-44z"/>
+      <path fill="#fff3d6" d="M160 180h72v8h-72z"/><path fill="#5b7480" d="M172 184h3v4h-3zM190 180h3v8h-3zM208 180h3v8h-3z"/>
+      <path fill="#7f97a0" d="M118 202h160v26H118z"/><path fill="#a9bcc1" d="M118 202h160v6H118z"/>
+      <path fill="#e8452c" d="M252 168h22l4 34h-28z"/><path fill="#334a57" d="M251 168h24v8h-24z"/>
+      <path fill="#334a57" d="M66 208l-54-12 1-5 56 9zM68 218l-56-4v-5l58 4z"/>
+      <path fill="#5b7480" d="M66 202q22-14 44 0v26H62z"/><path fill="#7f97a0" d="M66 202q22-14 44 0v5H64z"/>
+      <path fill="#334a57" d="M334 210l46-9-1-5-48 7z"/><path fill="#5b7480" d="M296 204q20-12 40 0l4 24h-46z"/>
+      <path fill="url(#hull)" d="M14 226h374q-8 46-26 84H60Q24 280 14 226z"/>
+      <path fill="#8ba3ab" d="M14 226h374l-2 8H16z"/>
+      <path fill="#fff3d6" d="M36 246h30v6H37zM80 246h8v6h-8zM100 246h8v6h-8z"/>
+      <text x="300" y="270" font-family="Stencil,sans-serif" font-size="26" fill="#fff3d6">BN-10</text>
+    </g>
+    <path class="w1" fill="#1b8a99" d="M-400 300q25-18 50 0t50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0V420H-400z"/>
+    <path class="w2" fill="#0f7487" d="M-400 336q25-16 50 0t50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0V420H-400z"/>
+    <path class="w1" fill="#0b6a7d" d="M-400 374q25-14 50 0t50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0V421H-400z"/>
+  </svg>
+  <h1>Bataille navale</h1>
+  <div class="menu">
+    <button id="resume" class="btn main" hidden>Reprendre la partie</button>
+    <button id="goFriend" class="btn main">Jouer avec un ami</button>
+    <div class="row">
+      <button id="botEasy" class="btn">Ordi facile</button>
+      <button id="botHard" class="btn">Ordi difficile</button>
+    </div>
+    <p>Touché : tu rejoues. Raté : c'est à l'autre.</p>
+  </div>
+</main>
+
+<main id="friend" class="screen" hidden>
+  <header><button class="icon" data-home aria-label="Retour"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Jouer avec un ami</h2></header>
+  <div class="form" id="friendForm">
+    <label for="name">Ton pseudo</label>
+    <input id="name" maxlength="14" autocomplete="nickname" placeholder="Capitaine">
+    <button id="create" class="btn main">Créer une partie</button>
+    <hr>
+    <label for="code">Tu as reçu un code ?</label>
+    <div class="row"><input id="code" maxlength="5" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="K7PX2"><button id="join" class="btn">Rejoindre</button></div>
+    <p id="friendMsg" role="alert"></p>
+  </div>
+  <div class="form" id="lobby" hidden>
+    <p>Envoie ce code à ton ami :</p>
+    <output id="roomCode"></output>
+    <button id="share" class="btn main">Envoyer l'invitation</button>
+    <p id="lobbyMsg" class="wait">En attente de ton ami…</p>
+  </div>
+</main>
+
+<main id="game" class="screen" hidden>
+  <header>
+    <button id="quit" class="icon" aria-label="Quitter la partie"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <h2 id="versus"></h2>
+    <button id="talk" class="icon" aria-label="Envoyer un message" hidden><svg viewBox="0 0 24 24"><path d="M4 5h16v11H10l-5 4v-4H4z"/></svg></button>
+    <button id="sound" class="icon" aria-label="Son"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="on" d="M16 9q3 3 0 6M18.500 6.500q5 5.500 0 11"/><path class="off" d="M16.500 9.500l5 5M21.500 9.500l-5 5"/></svg></button>
+  </header>
+  <p id="net" role="status" hidden></p>
+  <section id="top">
+    <div id="mine" class="board" aria-label="Ma flotte"></div>
+    <div id="side"><h3>À couler</h3><ul id="todo"></ul></div>
+  </section>
+  <p id="status" role="status" aria-live="polite"></p>
+  <div id="foe" class="board" tabindex="0" role="application" aria-label="Grille adverse. Flèches pour viser, Entrée pour tirer."></div>
+  <div id="placing">
+    <p>Glisse un bateau pour le déplacer, touche-le pour le tourner.</p>
+    <div class="row"><button id="shuffle" class="btn">Au hasard</button><button id="ready" class="btn main">Prêt</button></div>
+  </div>
+</main>
+
+<div id="bubble" role="status" hidden></div>
+<div id="shade" hidden><div id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"><h2 id="sheetTitle"></h2><p id="sheetText"></p><div id="sheetBtns"></div></div></div>
+<canvas id="fx" aria-hidden="true"></canvas>
+<script type="module" src="app.js"></script>
+</body>
+</html>
