@@ -1,5 +1,5 @@
 import { JEUX } from './jeux.js';
-import { gameOf, configured } from './commun/net.js';
+import { gameOf, configured, secret, isCheater } from './commun/net.js';
 const $ = id => document.getElementById(id);
 
 // Les invitations envoyées avant le menu pointaient ici : elles sont toutes pour la bataille navale.
@@ -26,7 +26,11 @@ $('install').onclick = () => { ask?.prompt(); ask = null; $('install').hidden = 
 $('joinForm').onsubmit = async e => {
   e.preventDefault();
   const code = $('code').value.trim().toUpperCase(), msg = t => { $('msg').textContent = t; };
-  if (!/^[A-Z0-9]{5}$/.test(code)) return msg('Le code fait 5 caractères.');
+  if (!/^[A-Z0-9]{5}$/.test(code)) {
+    const k = secret($('code').value);
+    if (k.length > 7 && configured()) { $('join').disabled = true; const ok = await isCheater(k); $('join').disabled = false; if (ok) { localStorage.setItem('triche', k); $('code').value = ''; location.href = 'tricheur/'; return; } }
+    return msg('Le code fait 5 caractères.');
+  }
   if (!configured()) return msg('Le jeu à distance n’est pas activé.');
   $('join').disabled = true; msg('Recherche…');
   try {

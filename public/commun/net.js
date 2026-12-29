@@ -57,7 +57,23 @@ export async function joinRoom(code, id, name, game, seats = 2, open_ = false) {
   throw new Error('complet');
 }
 
-export function watch({ code, me }, onRoom, onLink) {
+/* ---------- accès tricheur : le mot de passe est vérifié par les règles Firebase, il n'est écrit nulle part ici ---------- */
+export const secret = t => t.trim().toLowerCase().replace(/[’‘´`]/g, "'").replace(/\s+/g, ' ');
+// tous les salons, ou une erreur si le mot de passe est faux
+export async function allRooms(k, one) {
+  await open();
+  return (await limit(fb.get(fb.query(fb.ref(db, 'rooms'), fb.orderByKey(), fb.startAt('!' + k), ...(one ? [fb.limitToFirst(1)] : []))))).val() || {};
+}
+export const isCheater = async k => { try { await allRooms(k, true); return true; } catch { return false; } };
+// change n'importe quoi dans un salon ; changes = { chemin: valeur }, '' = le salon entier
+export async function cheat(k, code, changes) {
+  await open(); const all = { 'admin/proof': { k, at: fb.serverTimestamp() } };
+  for (const [p, v] of Object.entries(changes)) all[`rooms/${code}${p && '/' + p}`] = v === 'now' ? fb.serverTimestamp() : v;
+  await limit(fb.update(fb.ref(db), all));
+}
+
+// ghost : regarde sans se montrer (aucune trace de présence)
+export function watch({ code, me, ghost }, onRoom, onLink) {
   const at = path => fb.ref(db, `rooms/${code}/${path}`);
   // renvoie true si le serveur a accepté, false s'il a refusé (reste en attente hors connexion)
   const put = (path, v) => fb.set(at(path), v).then(() => true, e => { console.warn('Écriture refusée', path, e.message); return false; });
@@ -66,7 +82,7 @@ export function watch({ code, me }, onRoom, onLink) {
     fb.onValue(fb.ref(db, 'rooms/' + code), s => onRoom(s.val())),
     fb.onValue(fb.ref(db, '.info/connected'), s => {
       onLink(!!s.val());
-      if (s.val()) { fb.onDisconnect(here).set('off'); fb.set(here, 'on').catch(() => {}); }
+      if (s.val() && !ghost) { fb.onDisconnect(here).set('off'); fb.set(here, 'on').catch(() => {}); }
     }),
   ];
   return {
@@ -79,7 +95,7 @@ export function watch({ code, me }, onRoom, onLink) {
     want: round => put('want/' + me, round),
     say: (m, n) => put('say/' + me, { m, n }),
     stop(left) {
-      offs.forEach(f => f());
+      offs.forEach(f => f()); if (ghost) return;
       fb.onDisconnect(here).cancel();
       fb.set(here, left ? 'left' : 'off').catch(() => {});
     },

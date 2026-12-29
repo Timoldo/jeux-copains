@@ -47,6 +47,8 @@ Exemple plus riche (placement caché, glisser-déposer, effets) : `public/batail
 - La page doit garder les identifiants `home`, `game`, `bar`, `status`, `resume`, `goFriend`.
 - La partie contre l'ordinateur est enregistrée sous la clé `bot` de son `store`, et effacée à la fin.
 
+**Accès tricheur** (`commun/triche.js`, `public/tricheur/`) : il marche tout seul avec un nouveau jeu si `onRound({ first: true })` réinitialise bien tout, même en milieu ou en fin de partie. Si le jeu a un secret dans `setup`, ajoute une ligne à `SECRETS`.
+
 Une modification de `commun/` touche tous les jeux : relance alors tous les tests.
 
 **Règles Firebase** : `setup` et `moves` suffisent, n'ajoute pas de champ. Si `database.rules.json` doit vraiment changer, l'utilisateur doit recoller son contenu dans la console Firebase, avant la mise en ligne : dis-le-lui clairement. Les données secrètes (cartes en main) sont lisibles par un joueur bricoleur ; signale-le si le jeu en dépend.

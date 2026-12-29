@@ -1,7 +1,7 @@
 import rules from './aide.js';
 import { DRAW, MIN, MAX, choices, replay, pack, unpack } from './regles.js';
 import * as fx from '../commun/fx.js';
-import { $, makeStore, show, sheet, say, room, nameOf, leaveRoom, rematch, start } from '../commun/coque.js';
+import { $, makeStore, show, sheet, say, room, nameOf, spy, leaveRoom, rematch, start } from '../commun/coque.js';
 
 const store = makeStore('dessin-');
 const COLORS = ['#1d1b22', '#e2342d', '#ffb81c', '#2f9e4f', '#2673dd', '#8a4a22', '#ef7fb0', '#fffdf8'], NAMES = ['Noir', 'Rouge', 'Jaune', 'Vert', 'Bleu', 'Marron', 'Rose', 'Gomme'], SIZES = [10, 22, 46];
@@ -110,7 +110,8 @@ function paint() {
   $('feed').replaceChildren(...st.feed.filter(f => !f.near || f.p === G.me || mine || found).slice(mine ? -2 : -4).map(f => el('p', f.ok ? f.p === G.me ? 'Tu as trouvé !' : `${nameOf(f.p)} a trouvé !` : `${who(f.p)} : ${f.text}${f.near && f.p === G.me ? ' (presque !)' : ''}`, f.ok ? 'ok' : f.near ? 'near' : '')));
   if (draw) {
     cover(''); say(mine ? 'Dessine !' : found ? 'Bravo, trouvé !' : `${nameOf(st.drawer)} dessine`);
-    if (mine) { if (ink.turn !== st.turn) { ink = { turn: st.turn, strokes: st.strokes.map(t => ({ ...t })) }; pen = null; redraw(ink.strokes); } }
+    if (mine) { if (spy && !pen && !queue.length) ink.turn = -1; // le vrai dessinateur est ailleurs
+      if (ink.turn !== st.turn) { ink = { turn: st.turn, strokes: st.strokes.map(t => ({ ...t })) }; pen = null; redraw(ink.strokes); } }
     else follow(st.strokes, `${G.round}.${st.turn}.${st.resets}`, G.fresh || st.resets > 0);
   } else if (revealing()) {
     const l = st.last, best = l.found.map(f => `${who(f.p)} +${f.points}`).join(', ');

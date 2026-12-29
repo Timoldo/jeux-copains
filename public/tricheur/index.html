@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Tricheur</title>
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1d1b22">
+<link rel="icon" href="../icons/192.png">
+<link rel="stylesheet" href="../menu.css">
+<style>
+@font-face{font-family:Saira;src:url(../commun/fonts/saira.woff2) format("woff2");font-weight:100 900;font-display:swap}
+body{background:#1d1b22;color:#fff}main{gap:14px}h1{color:#ffd21f}h2{margin:10px 0 0;font-size:20px}p{margin:0}
+section{display:grid;gap:12px}article{background:#322f3d;border-radius:18px;padding:14px;display:grid;gap:10px}
+article h3{margin:0;font-size:20px;font-weight:800}article p{color:#c9c4d8;font-weight:600;font-size:15px}
+article div{display:grid;gap:8px}button{height:auto;min-height:48px;background:#ffd21f;color:#1d1b22;text-align:left;padding:6px 16px;overflow-wrap:anywhere}
+button i{display:inline-block;width:10px;height:10px;border-radius:50%;background:#777;margin-right:10px}button i.on{background:#1fa34a}
+footer{display:flex;gap:10px;flex-wrap:wrap}footer button{background:#4a4659;color:#fff}:focus-visible{outline-color:#fff}
+</style>
+</head>
+<body>
+<main>
+  <h1>Tricheur</h1>
+  <p id="msg" role="status">Recherche des parties…</p>
+  <section id="live"></section>
+  <h2 id="oldTitle" hidden>Personne en ligne</h2>
+  <section id="old"></section>
+  <footer><button id="again">Actualiser</button><button id="menu">Menu des jeux</button><button id="out">Oublier le mot de passe</button></footer>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>

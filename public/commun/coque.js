@@ -5,12 +5,17 @@ import * as net from './net.js';
 
 export const $ = id => document.getElementById(id);
 export const wait = ms => new Promise(r => setTimeout(r, ms));
-export const makeStore = prefix => ({
+// Accès tricheur : #triche=CODE.place ouvre l'écran d'un joueur. Rien n'est alors gardé sur ce téléphone.
+export const spy = (([, code, me] = []) => code ? { code, me: +me, ghost: true, hands: false } : null)(/^#triche=([A-Z0-9]{5})\.([0-7])$/.exec(location.hash) || undefined);
+const memory = new Map();
+const memo = prefix => ({ get: k => structuredClone(memory.get(prefix + k) ?? null), set(k, v) { memory.set(prefix + k, structuredClone(v)); } });
+const disk = prefix => ({
   get(k) { try { return JSON.parse(localStorage.getItem(prefix + k)); } catch { return null; } },
   set(k, v) { try { v == null ? localStorage.removeItem(prefix + k) : localStorage.setItem(prefix + k, JSON.stringify(v)); } catch { /* navigation privée */ } },
 });
+export const makeStore = spy ? memo : disk;
 // identité, pseudo et son sont partagés entre les jeux (préfixe historique « bn- »)
-const shared = makeStore('bn-');
+const shared = disk('bn-');
 const uid = shared.get('id') || Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join('');
 shared.set('id', uid);
 const PHRASES = ['Bien joué !', 'Aïe !', 'Même pas peur', 'À toi !', 'Quelle chance…', 'On se refait ça ?'];
@@ -72,15 +77,17 @@ function rules(on) {
 export const closeSheet = () => { $('shade').hidden = true; };
 export function say(text) { const s = $('status'); if (s.textContent === text) return; s.textContent = text; s.classList.remove('pop'); void s.offsetWidth; s.classList.add('pop'); }
 let bubbleT;
-export function bubble(text) { $('bubble').textContent = text; $('bubble').hidden = false; clearTimeout(bubbleT); bubbleT = setTimeout(() => { $('bubble').hidden = true; }, 2600); }
+export function bubble(text, ms = 2600) { $('bubble').textContent = text; $('bubble').hidden = false; clearTimeout(bubbleT); bubbleT = setTimeout(() => { $('bubble').hidden = true; }, ms); }
 
 /* ---------- partie à distance ---------- */
 let game = null;
 export let room = null; // { code, me, link, round, view, data, online }
 export const nameOf = seat => room?.data?.players?.[seat]?.name || 'Ton ami';
 export const foeName = () => nameOf(1 - room?.me);
-export function goHome() { game.onHome(); closeSheet(); show('home'); }
-export function leaveRoom() { room?.link?.stop(true); room = null; game.store.set('room', null); $('net').hidden = true; goHome(); }
+export function goHome() { if (spy) return leaveRoom(); game.onHome(); closeSheet(); show('home'); }
+export function leaveRoom() {
+  if (spy) { location.href = '../tricheur/'; return; }
+  room?.link?.stop(true); room = null; game.store.set('room', null); $('net').hidden = true; goHome(); }
 export function rematch() { if (room) room.link.want(room.round + 1); }
 
 const friendMsg = t => { $('friendMsg').textContent = t; };
@@ -104,11 +111,15 @@ async function connect(action) {
 function enter(r) {
   room?.link?.stop(true);
   const mine = room = { ...r, round: null, view: '', link: null, data: null, online: true, said: null };
-  game.store.set('room', r); $('talk').hidden = false;
-  if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+  if (!spy) game.store.set('room', r); $('talk').hidden = false;
+  if (location.hash && !spy) history.replaceState(null, '', location.pathname + location.search);
   // le premier état peut arriver pendant watch() : on le traite une fois link prêt
   mine.link = net.watch(r, d => queueMicrotask(() => { if (room === mine) onRoom(d); }), on => { mine.online = on; if (room === mine) banner(); });
+  if (spy) for (const k of ['setup', 'move', 'fleet', 'shot', 'want', 'say']) { // on regarde ; pour jouer à sa place, il faut l'avoir demandé
+    const real = mine.link[k]; mine.link[k] = (...a) => { if (spy.hands) return real(...a); if (Date.now() - touched < 400) bubble('Tu regardes seulement'); return Promise.resolve(false); };
+  }
 }
+let touched = 0; if (spy) for (const e of ['pointerup', 'click']) addEventListener(e, () => { touched = Date.now(); }, true);
 // Jeu à nombre variable (game.min) : le créateur lance la partie en écrivant le nombre de joueurs
 // dans sa préparation de la manche 0 ; ce nombre vaut pour toutes les revanches. 0 = pas encore lancée.
 const seats = () => {
@@ -145,6 +156,10 @@ function onRoom(d) {
     if (room.said && line && line.n !== room.said[i] && PHRASES[line.m]) bubble(PHRASES[line.m]);
   }
   room.said = said;
+  const M = d.magie || {}; // un tricheur est passé par là : on relit tout, et on montre son message
+  if (room.magie && M.m && M.m !== room.magie.m && M.t && !spy) bubble(M.t, 6000);
+  if (room.magie && M.n !== room.magie.n) { room.view = ''; closeSheet(); }
+  room.magie = M;
   const want = d.want?.[room.me] || 0;
   if (room.round !== want) { room.round = want; room.view = ''; closeSheet(); }
   for (const i of others()) if ((d.want?.[i] || 0) > want && room.asked !== d.want[i]) { room.asked = d.want[i]; bubble(`${nameOf(i)} veut une revanche !`); }
@@ -183,6 +198,7 @@ export function start(g) {
   };
   $('quit').onclick = () => {
     if (!room) return goHome(); // la partie contre l'ordinateur est gardée
+    if (spy) return leaveRoom();
     sheet('Quitter la partie ?', game.min ? 'Tes amis seront prévenus.' : 'Ton ami sera prévenu.', [['Continuer à jouer', null, 1], ['Quitter', leaveRoom]]);
   };
   const resume = () => {
@@ -194,6 +210,9 @@ export function start(g) {
   const draw = () => { fx.setMuted(muted); $('sound').querySelector('.on').style.display = muted ? 'none' : ''; $('sound').querySelector('.off').style.display = muted ? '' : 'none'; $('sound').setAttribute('aria-pressed', !muted); };
   $('sound').onclick = () => { muted = !muted; shared.set('mute', muted); draw(); }; draw();
   addEventListener('pointerdown', fx.unlock, true); addEventListener('pointerup', fx.unlock, true);
+  if (spy) {
+    import('./triche.js').then(async t => { if (await t.allowed()) { enter(spy); t.panel(); } else location.replace('../'); }); return;
+  }
   const invited = () => { const c = location.hash.slice(1).toUpperCase(); return /^[A-Z0-9]{5}$/.test(c) ? c : ''; };
   if (invited()) friendScreen(invited());
   else { show('home'); if (game.store.get('room') && net.configured()) resume(); }

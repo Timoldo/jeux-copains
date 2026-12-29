@@ -53,3 +53,4 @@ button.back{border:0;background:none;text-decoration:underline;cursor:pointer}.l
 #rulesText{overflow-y:auto;overscroll-behavior:contain;padding:4px 20px max(24px,env(safe-area-inset-bottom,0px));font-size:16.500px;touch-action:pan-y;outline-offset:-3px}
 #rulesText h3{margin:16px 0 4px;font-size:18px;font-weight:800}#rulesText ul{padding-left:20px;display:grid;gap:5px}#rulesText p+p{margin-top:8px}
 #rulesText ul+p{margin-top:10px}
+#bubble{z-index:11;max-width:calc(100vw - 24px);width:max-content;white-space:normal;text-align:center}

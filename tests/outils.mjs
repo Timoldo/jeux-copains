@@ -9,7 +9,7 @@ export const errors = []; // erreurs JavaScript des pages
 let browser;
 
 export async function open() {
-  const r = await fetch(`${DB}/.settings/rules.json${NS}`, { method: 'PUT', headers: own, body: readFileSync(new URL('../database.rules.json', import.meta.url)) });
+  const r = await fetch(`${DB}/.settings/rules.json${NS}`, { method: 'PUT', headers: own, body: readFileSync(new URL('../database.rules.json', import.meta.url), 'utf8').replaceAll('MOT_DE_PASSE', "c'est un essai") });
   assert.equal(r.status, 200, await r.text());
   browser = await chromium.launch();
 }
