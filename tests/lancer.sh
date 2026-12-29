@@ -11,6 +11,10 @@ java -jar $J --host 127.0.0.1 --port 9000 >.emulator/db.log 2>&1 & D=$!
 trap 'kill $S $D 2>/dev/null; wait $S $D 2>/dev/null' EXIT
 for _ in $(seq 60); do curl -s -o /dev/null 127.0.0.1:9000 && curl -s -o /dev/null 127.0.0.1:8080 && break; sleep .3; done
 [ $# -gt 0 ] || set -- tests/*.duo.mjs tests/*.bot.mjs tests/*.nav.mjs
-P=(); for t in "$@"; do timeout 110 node "$t" >".emulator/$(basename "$t").log" 2>&1 & P+=($!); done
-R=0; i=0; for t in "$@"; do if wait "${P[$i]}"; then echo "OK    $t"; else echo "ÉCHEC $t"; R=1; fi; tail -n 12 ".emulator/$(basename "$t").log" | sed 's/^/      /'; i=$((i+1)); done
+# six à la fois : au-delà, les navigateurs se gênent et des tests échouent pour rien
+P=(); i=0; for t in "$@"; do
+  while [ "$(jobs -rp | wc -l)" -ge 8 ]; do sleep .2; done # 6 tests + le serveur + l'émulateur
+  timeout 110 node "$t" >".emulator/$i-$(basename "$t").log" 2>&1 & P+=($!); i=$((i+1))
+done
+R=0; i=0; for t in "$@"; do if wait "${P[$i]}"; then echo "OK    $t"; else echo "ÉCHEC $t"; R=1; fi; tail -n 25 ".emulator/$i-$(basename "$t").log" | sed 's/^/      /'; i=$((i+1)); done
 exit $R

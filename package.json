@@ -5,7 +5,7 @@
   "scripts": {
     "start": "npx http-server public -p 8080 -c-1",
     "test": "node --test tests/*.test.mjs",
-    "vendor": "esbuild tools/firebase-entry.js --bundle --format=esm --minify --outfile=public/commun/vendor/firebase.js",
+    "vendor": "esbuild tools/firebase-entry.js --bundle --format=esm --minify --outfile=public/commun/vendor/firebase.js && esbuild tools/qr-entry.js --bundle --format=esm --minify --outfile=public/commun/vendor/qr.js",
     "e2e": "tests/lancer.sh",
     "nouveau-jeu": "node .claude/skills/creer-un-jeu/nouveau.mjs"
   },
@@ -14,6 +14,8 @@
     "@fontsource/saira-stencil-one": "^6.0.1",
     "esbuild": "^0.28.2",
     "firebase": "^13.5.1",
-    "http-server": "^14.1.1"
+    "http-server": "^14.1.1",
+    "jsqr": "^1.4.0",
+    "qrcode-generator": "^2.0.4"
   }
 }

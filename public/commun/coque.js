@@ -37,6 +37,8 @@ document.body.insertAdjacentHTML('beforeend', `
   <div class="form" id="lobby" hidden>
     <p id="lobbyText">Envoie ce code à ton ami :</p>
     <output id="roomCode"></output>
+    <div id="qr" role="img" aria-label="QR code de l'invitation" hidden></div>
+    <p id="qrText" hidden>Ou fais-lui scanner ce QR code avec son appareil photo.</p>
     <button id="share" class="btn main">Envoyer l'invitation</button>
     <ul id="lobbyList" hidden></ul>
     <button id="launch" class="btn main" hidden></button>
@@ -128,7 +130,12 @@ const seats = () => {
   return Number.isInteger(n) && n >= game.min && n <= game.players && Array.from({ length: n }).every((_, i) => room.data.players[i]) ? n : 0;
 };
 const others = () => Array.from({ length: seats() }, (_, i) => i).filter(i => i !== room.me);
-const lobby = () => { if (room.view !== 'lobby') { room.view = 'lobby'; $('friendForm').hidden = true; $('lobby').hidden = false; $('roomCode').textContent = room.code; show('friend'); } };
+const lobby = () => { if (room.view !== 'lobby') { room.view = 'lobby'; $('friendForm').hidden = true; $('lobby').hidden = false; $('roomCode').textContent = room.code; show('friend'); drawQr(room.code); } };
+const invite = code => `${location.origin}${location.pathname}#${code}`;
+async function drawQr(code) { // chargé seulement ici ; sans lui, le code et le bouton suffisent
+  $('qr').hidden = $('qrText').hidden = true;
+  try { const { qr } = await import('./vendor/qr.js'); if (room?.code !== code) return; $('qr').innerHTML = qr(invite(code)); $('qr').hidden = $('qrText').hidden = false; } catch (e) { console.warn(e); }
+}
 function waitingRoom(d) {
   lobby();
   const here = Object.keys(d.players).map(Number).filter(i => d.presence?.[i] !== 'left'), ok = here.length >= game.min;
@@ -185,14 +192,14 @@ export function start(g) {
   $('join').onclick = () => { const code = $('code').value.trim().toUpperCase(); if (!/^[A-Z0-9]{5}$/.test(code)) return friendMsg('Le code fait 5 caractères.'); join(code); };
   $('code').onkeydown = e => { if (e.key === 'Enter') $('join').click(); };
   if (game.min) {
-    $('friend').querySelector('h2').textContent = 'Jouer avec des amis'; $('lobbyText').textContent = 'Envoie ce code à tes amis :'; $('lobbyList').hidden = false;
+    $('friend').querySelector('h2').textContent = 'Jouer avec des amis'; $('lobbyText').textContent = 'Envoie ce code à tes amis :'; $('qrText').textContent = 'Ou fais-leur scanner ce QR code avec leur appareil photo.'; $('lobbyList').hidden = false;
     $('launch').onclick = () => { $('launch').disabled = true; room?.link.setup(0, String(Object.keys(room.data.players).length)); };
   }
   $('friendBack').onclick = () => room ? leaveRoom() : goHome();
   if (!game.solo) $('goFriend').onclick = () => friendScreen(); // solo : pas de partie à distance
   $('talk').onclick = () => sheet('Dis quelque chose', '', [...PHRASES.map((t, i) => [t, () => room?.link.say(i, ++sayN)]), ['Fermer', null, 1]]);
   $('share').onclick = async () => {
-    const url = `${location.origin}${location.pathname}#${room.code}`, text = `On joue ? ${game.title}, code : ${room.code}`;
+    const url = invite(room.code), text = `On joue ? ${game.title}, code : ${room.code}`;
     if (navigator.share) { try { await navigator.share({ title: game.title, text, url }); } catch { /* annulé */ } return; }
     try { await navigator.clipboard.writeText(`${text}\n${url}`); $('share').textContent = 'Invitation copiée'; setTimeout(() => { $('share').textContent = 'Envoyer l\'invitation'; }, 2000); } catch { /* le code reste affiché */ }
   };

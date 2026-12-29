@@ -48,8 +48,8 @@ function people() {
     const g = G.flash && st.last?.gains?.[p]; if (g) b.append(el('em', g < 0 ? 'less' : '', (g > 0 ? '+' : '−') + Math.abs(g))); return b;
   }));
 }
-function dice(rolling) {
-  const d = G.st.dice; $('dice').setAttribute('aria-label', d ? 'Dés : ' + d.join(' et ') : 'Dés');
+function dice(rolling, st = G.st) {
+  const d = st.dice; $('dice').setAttribute('aria-label', d ? 'Dés : ' + d.join(' et ') : 'Dés');
   $('dice').replaceChildren(...(d || [0]).map(v => { const e = el('div', 'die' + (rolling ? ' roll' : '') + (d ? '' : ' none')); for (let i = 0; i < 9; i++) { const s = el('i'); if (!v || !PIPS[v].includes(i)) s.style.visibility = 'hidden'; e.append(s); } return e; }));
 }
 const btn = (text, fn, main) => { const b = el('button', 'btn' + (main ? ' main' : ''), text); b.onclick = fn; return b; };
@@ -100,6 +100,7 @@ async function pump() {
     if (st.count === old.count) continue;
     G.flash = false; if (st.player !== G.me || st.phase !== old.phase) { G.swap = null; }
     if (!late && st.rolls > old.rolls) { G.st = { ...old, dice: st.dice }; G.pick = null; dice(true); actions(); $('info').textContent = `${name(old.player)} : les dés roulent…`; fx.play('tap'); await wait(850); if (run !== epoch) return; }
+    if (late && st.dice) dice(false, st);
     G.st = st; G.flash = !late && !!st.last?.gains; const g = st.last?.gains?.[G.me] || 0; fx.play(g < 0 ? 'splash' : g > 0 ? 'hit' : 'tap');
     if (G.flash && !G.swap && !G.pick) G.see = G.me;
     draw(); if (!late && !st.over && (G.shown < G.moves.length || st.player !== G.me || old.player !== G.me)) await wait(G.flash && st.last.gains.some(Boolean) ? 1100 : 500); if (run !== epoch) return;
