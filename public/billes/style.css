@@ -1,0 +1,18 @@
+/* Couleurs du jeu : fond, boutons, texte clair, accent, texte foncé */
+:root{--sea:#3d2a20;--deep:#5f4333;--foam:#fbf1de;--red:#d9a441;--ink:#2d1d14}
+.btn{box-shadow:0 4px 0 #22150e}.btn.main{color:#2d1d14;box-shadow:0 4px 0 #8a6220}
+#home{justify-content:flex-end;padding-inline:0;padding-top:0}
+.scene{flex:1;min-height:170px;width:100%;object-fit:cover;margin-bottom:18px}
+#game{overflow:hidden;overflow:clip;padding-inline:6px;background:radial-gradient(circle at 50% 40%,#6b4c3a,#33221a 80%)}
+#status{font-size:clamp(18px,5.500vw,24px);white-space:pre}
+#board{--b:min(100vw - 12px,100dvh - 190px,620px);--c:calc(var(--b)*.106);position:relative;width:var(--b);height:var(--b);margin:auto;flex:none;touch-action:none}
+#wood{position:absolute;inset:0;width:100%;height:100%;border-radius:50%;filter:drop-shadow(0 10px 14px #0009)}
+#holes,#balls{position:absolute;inset:0;pointer-events:none}
+#balls i{position:absolute;left:0;top:0;width:calc(var(--c)*.86);height:calc(var(--c)*.86);margin:calc(var(--c)*-.43);border-radius:50%;background-size:cover;transition:transform .24s cubic-bezier(.3,.7,.4,1);filter:drop-shadow(1px 3px 2px #0009);will-change:transform}
+#balls i.out{transition:transform .55s cubic-bezier(.4,.1,.3,1) .1s}#balls i.held{transition:none;z-index:5}
+#balls i.pick{filter:drop-shadow(0 0 5px #ffe08a) drop-shadow(0 0 2px #ffe08a)}
+#balls i.glow{animation:bglow .5s ease-in-out 4 alternate}@keyframes bglow{to{filter:drop-shadow(0 0 7px #ffd12e) drop-shadow(0 0 3px #ffd12e)}}
+#holes i{position:absolute;left:0;top:0;width:calc(var(--c)*.86);height:calc(var(--c)*.86);margin:calc(var(--c)*-.43);border-radius:50%;opacity:0;box-shadow:0 0 0 3px #ffd12e,inset 0 0 10px #ffd12e;transition:opacity .15s}#holes i.can{opacity:1}
+#tools{display:flex;gap:8px;padding:8px 4px 0;width:100%;max-width:560px;flex:none}#tools .btn{padding:4px 6px;min-height:48px;font-size:16px}
+#sheetText{white-space:pre-line}
+@media(max-height:620px){#sheetBtns{gap:10px}#sheetBtns .btn{min-height:46px}}

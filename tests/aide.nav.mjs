@@ -8,9 +8,9 @@ await Promise.all(JEUX.map(async (j, n) => {
   const shut = () => p.waitForSelector('#rules', { state: 'hidden' }), read = async () => { await p.waitForSelector('#rulesText >> text=Le but'); assert.equal(await p.textContent('#rulesTitle'), j.title); assert.ok(await p.evaluate(() => { const b = document.getElementById('rulesClose').getBoundingClientRect(); return b.top >= 0 && b.right <= innerWidth && b.width >= 44; })); };
   assert.ok(await p.isHidden('#rules')); assert.ok(await p.evaluate(() => document.getElementById('home').scrollHeight <= innerHeight + 1), j.id + ' : accueil sans défiler');
   await p.tap('#home .help'); await read(); await pic(p, 'regles-' + j.id); await p.tap('#rulesClose'); await shut();
-  await p.tap('#goFriend'); await p.tap('#friend .help'); await read(); await p.touchscreen.tap(100, 8); await shut(); await p.tap('#friendBack');
+  if (!j.solo) { await p.tap('#goFriend'); await p.tap('#friend .help'); await read(); await p.touchscreen.tap(100, 8); await shut(); await p.tap('#friendBack'); }
   if (j.id === 'dessin') return;
-  await p.tap('#botEasy'); await p.waitForSelector('#game:not([hidden])'); assert.ok(await p.isHidden('#rules'));
+  await p.tap(j.solo ? '#home [data-mode]' : '#botEasy'); await p.waitForSelector('#game:not([hidden])'); assert.ok(await p.isHidden('#rules'));
   await p.tap('#bar .help'); await read(); await p.keyboard.press('Escape'); await shut(); assert.ok(await p.isVisible('#game')); assert.ok(await p.isHidden('#shade'));
   assert.equal(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
 }));

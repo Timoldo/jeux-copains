@@ -1,4 +1,4 @@
-// Catalogue du menu. Un jeu = un dossier dans public/ + une ligne ici.
+// Catalogue du menu (solo: true = rubrique « Jeux solo »). Un jeu = un dossier dans public/ + une ligne ici.
 // prefix : préfixe de ses données dans localStorage (pour signaler une partie en cours).
 export const JEUX = [
   { id: 'bataille', title: 'Bataille navale', text: 'Trouve et coule la flotte adverse.', prefix: 'bn-' },
@@ -10,4 +10,8 @@ export const JEUX = [
   { id: "laser", title: "Bataille laser", text: "Tire des lasers pour deviner où sont cachés les cristaux.", prefix: "laser-" },
   { id: "dekal", title: "Dékal", text: "Pousse tes cartes pour aligner les mêmes et garder le moins de points.", prefix: "dekal-" },
   { id: "miniville", title: "Miniville", text: "Lance les dés, construis ta ville et finis tes quatre monuments en premier.", prefix: "miniville-" },
+  { id: "billes", title: "Solitaire à billes", text: "Saute par-dessus les billes pour n'en garder qu'une.", prefix: "billes-", solo: true },
+  { id: "klondike", title: "Solitaire", text: "Le grand classique : range les cartes de l'as au roi.", prefix: "klondike-", solo: true },
+  { id: "spider", title: "Spider", text: "Dix colonnes, huit suites à finir. En 1, 2 ou 4 couleurs.", prefix: "spider-", solo: true },
+  { id: "freecell", title: "FreeCell", text: "Tout est visible : c'est la réflexion qui compte.", prefix: "freecell-", solo: true },
 ];

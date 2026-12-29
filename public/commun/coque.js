@@ -189,7 +189,7 @@ export function start(g) {
     $('launch').onclick = () => { $('launch').disabled = true; room?.link.setup(0, String(Object.keys(room.data.players).length)); };
   }
   $('friendBack').onclick = () => room ? leaveRoom() : goHome();
-  $('goFriend').onclick = () => friendScreen();
+  if (!game.solo) $('goFriend').onclick = () => friendScreen(); // solo : pas de partie à distance
   $('talk').onclick = () => sheet('Dis quelque chose', '', [...PHRASES.map((t, i) => [t, () => room?.link.say(i, ++sayN)]), ['Fermer', null, 1]]);
   $('share').onclick = async () => {
     const url = `${location.origin}${location.pathname}#${room.code}`, text = `On joue ? ${game.title}, code : ${room.code}`;
@@ -213,7 +213,7 @@ export function start(g) {
   if (spy) {
     import('./triche.js').then(async t => { if (await t.allowed()) { enter(spy); t.panel(); } else location.replace('../'); }); return;
   }
-  const invited = () => { const c = location.hash.slice(1).toUpperCase(); return /^[A-Z0-9]{5}$/.test(c) ? c : ''; };
+  const invited = () => { if (game.solo) return ''; const c = location.hash.slice(1).toUpperCase(); return /^[A-Z0-9]{5}$/.test(c) ? c : ''; };
   if (invited()) friendScreen(invited());
   else { show('home'); if (game.store.get('room') && net.configured()) resume(); }
   addEventListener('hashchange', () => { if (invited() && !room) friendScreen(invited()); });

@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Spider</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#4a2a63">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../icons/180.png">
+<link rel="icon" href="../icons/192.png">
+<link rel="stylesheet" href="../commun/base.css">
+<link rel="stylesheet" href="../commun/cartes.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="home" class="screen">
+  <img class="scene" src="affiche.svg" alt="">
+  <h1>Spider</h1>
+  <div class="menu">
+    <button id="resume" class="btn main" hidden>Reprendre la partie</button>
+    <button class="btn main" data-mode="1">1 couleur, facile</button>
+    <div class="row"><button class="btn" data-mode="2">2 couleurs</button><button class="btn" data-mode="4">4 couleurs</button></div>
+    <p>Toutes les parties proposées ont une solution.</p>
+    <a class="back" href="../">Tous les jeux</a>
+  </div>
+</main>
+<main id="game" class="screen" hidden>
+  <header id="bar"></header>
+  <p id="status" role="status"></p>
+  <div id="table"></div>
+  <div id="tools"><button class="btn" id="undo">Annuler</button><button class="btn" id="hint">Indice</button><button class="btn main" id="finish" hidden>Finir</button><button class="btn" id="again">Nouvelle</button></div>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>

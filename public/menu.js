@@ -8,12 +8,13 @@ if (/^[A-Z0-9]{5}$/.test(old)) location.replace('bataille/#' + old);
 
 const has = (j, k) => { try { return !!localStorage.getItem(j.prefix + k); } catch { return false; } };
 function draw() {
-  $('games').replaceChildren(...JEUX.map(j => {
+  const card = j => {
     const a = document.createElement('a'), img = document.createElement('img'), box = document.createElement('span'), name = document.createElement('strong');
     a.href = j.id + '/'; img.src = j.id + '/affiche.svg'; img.alt = ''; name.textContent = j.title; box.append(name, j.text);
     if (has(j, 'room') || has(j, 'bot')) { const e = document.createElement('em'); e.textContent = 'Partie en cours'; box.append(document.createElement('br'), e); }
     a.append(img, box); return a;
-  }));
+  };
+  $('games').replaceChildren(...JEUX.filter(j => !j.solo).map(card)); $('solo').replaceChildren(...JEUX.filter(j => j.solo).map(card));
 }
 draw(); addEventListener('pageshow', draw); // à jour aussi au retour arrière
 

@@ -47,6 +47,8 @@ Exemple plus riche (placement caché, glisser-déposer, effets) : `public/batail
 - La page doit garder les identifiants `home`, `game`, `bar`, `status`, `resume`, `goFriend`.
 - La partie contre l'ordinateur est enregistrée sous la clé `bot` de son `store`, et effacée à la fin.
 
+**Jeu solo** : `solo: true` dans `public/jeux.js` (rubrique « Jeux solo » du menu) et dans `start()`, pas de bouton `goFriend`. Un solitaire de cartes = `regles.js` + `graines.js` + quelques lignes d'`app.js`, tout le reste est dans `commun/cartes.js` ; prends `public/klondike/` comme modèle et ajoute-le à `tests/cartes.*`.
+
 **Accès tricheur** (`commun/triche.js`, `public/tricheur/`) : il marche tout seul avec un nouveau jeu si `onRound({ first: true })` réinitialise bien tout, même en milieu ou en fin de partie. Si le jeu a un secret dans `setup`, ajoute une ligne à `SECRETS`. S'il utilise `min`, ajoute-le à `GROUP`.
 
 Une modification de `commun/` touche tous les jeux : relance alors tous les tests.

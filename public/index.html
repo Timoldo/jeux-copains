@@ -15,13 +15,17 @@
 <body>
 <main>
   <h1>Jeux entre copains</h1>
-  <nav id="games" aria-label="Choisir un jeu"></nav>
-  <button id="install" hidden>Installer l'appli sur ce téléphone</button>
   <form id="joinForm">
     <label for="code">Un ami t'a envoyé un code ?</label>
     <div><input id="code" maxlength="40" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="K7PX2"><button id="join">Rejoindre</button></div>
     <p id="msg" role="alert"></p>
   </form>
+  <p id="jump"><a href="#plusieurs">À plusieurs</a><a href="#seul">Jeux solo</a></p>
+  <h2 id="plusieurs">Avec des copains</h2>
+  <nav id="games" aria-label="Jeux avec des copains"></nav>
+  <h2 id="seul">Jeux solo</h2>
+  <nav id="solo" aria-label="Jeux solo"></nav>
+  <button id="install" hidden>Installer l'appli sur ce téléphone</button>
 </main>
 <script type="module" src="menu.js"></script>
 </body>

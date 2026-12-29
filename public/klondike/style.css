@@ -1,0 +1,3 @@
+/* Couleurs du jeu : fond, tapis, boutons, texte clair, accent, texte foncé, dos des cartes */
+:root{--sea:#17603f;--felt:#2c8a5d;--deep:#0e442c;--foam:#fff8e6;--red:#ffcf4a;--ink:#1b2430;--dos:#b8322b}
+.btn{box-shadow:0 4px 0 #0005}.btn.main{color:#1b2430;box-shadow:0 4px 0 #0005}

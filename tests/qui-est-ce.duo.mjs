@@ -6,8 +6,8 @@ await open();
 const A = await phone('A', 'iPhone SE'), B = await phone('B', 'Pixel 7'), P = [A, B], code = await pair(A, B, 'qui-est-ce');
 const T = { timeout: 700 };
 async function play(p, v) {
-  if (v[0] === 'q') { await p.locator('#ask').click(T); await p.locator(`[data-q="${v.slice(2)}"]`).click(T); }
-  else { await p.locator(`#board [data-i="${v.slice(2)}"]`).click(T); await p.locator('#sheetBtns >> text=accuse').click(T); }
+  if (v[0] === 'q') { if (!await p.locator(`[data-q="${v.slice(2)}"]`).isVisible()) await p.locator('#ask').click(T); await p.locator(`[data-q="${v.slice(2)}"]`).click(T); }
+  else { if (!await p.isVisible('#shade')) await p.locator(`#board [data-i="${v.slice(2)}"]`).click(T); await p.locator('#sheetBtns >> text=accuse').click(T); }
 }
 await A.waitForFunction(() => /toi|réfléchit/.test(document.getElementById('status').textContent)); await pic(A, 'qui-est-ce-debut');
 const choose = (st, p) => botMove(st.up[p], false);
