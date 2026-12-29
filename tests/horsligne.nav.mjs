@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
 import { JEUX } from '../public/jeux.js';
 const { chromium, devices } = createRequire(import.meta.url)('playwright');
-const { defaultBrowserType, ...o } = devices['Pixel 7'], U = process.env.SITE || 'http://127.0.0.1:8080/';
+const { defaultBrowserType, ...o } = devices['Pixel 7'], U = process.env.SITE || `http://127.0.0.1:${process.env.PORT_WEB || 8080}/`;
 const b = await chromium.launch(), c = await b.newContext(o), p = await c.newPage(); p.setDefaultTimeout(10000);
 await p.goto(U); const s = await c.newCDPSession(p);
 await p.evaluate(() => navigator.serviceWorker.ready);

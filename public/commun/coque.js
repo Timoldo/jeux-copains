@@ -81,6 +81,10 @@ export function say(text) { const s = $('status'); if (s.textContent === text) r
 let bubbleT;
 export function bubble(text, ms = 2600) { $('bubble').textContent = text; $('bubble').hidden = false; clearTimeout(bubbleT); bubbleT = setTimeout(() => { $('bubble').hidden = true; }, ms); }
 
+// À appeler une seule fois par manche ou partie finie, sur chaque téléphone : gagne = ce joueur a gagné.
+// (Rejouer ou recharger une partie déjà finie ne doit pas la recompter.)
+export function resultat(gagne) { void gagne; }
+
 /* ---------- partie à distance ---------- */
 let game = null;
 export let room = null; // { code, me, link, round, view, data, online }

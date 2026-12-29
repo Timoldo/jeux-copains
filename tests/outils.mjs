@@ -3,8 +3,8 @@ import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 const { chromium, devices } = createRequire(import.meta.url)('playwright');
-const DB = 'http://127.0.0.1:9000', NS = '?ns=demo', own = { Authorization: 'Bearer owner' };
-export const URL_JEUX = 'http://127.0.0.1:8080/';
+const WEB = process.env.PORT_WEB || 8080, BASE = process.env.PORT_DB || 9000, DB = `http://127.0.0.1:${BASE}`, NS = '?ns=demo', own = { Authorization: 'Bearer owner' };
+export const URL_JEUX = `http://127.0.0.1:${WEB}/`;
 export const errors = []; // erreurs JavaScript des pages
 let browser;
 
@@ -21,7 +21,7 @@ export const anon = async (p, v, m = 'PUT') => (await fetch(`${DB}/${p}.json${NS
 export async function phone(name, dev = 'iPhone 13') {
   const { defaultBrowserType, ...o } = devices[dev];
   const ctx = await browser.newContext({ ...o, serviceWorkers: 'block' });
-  await ctx.route('**/commun/config.js', r => r.fulfill({ contentType: 'text/javascript', body: `export const DATABASE_URL='http://127.0.0.1:9000/?ns=demo'` }));
+  await ctx.route('**/commun/config.js', r => r.fulfill({ contentType: 'text/javascript', body: `export const DATABASE_URL='http://127.0.0.1:${BASE}/?ns=demo'` }));
   const p = await ctx.newPage(); p.setDefaultTimeout(15000); p.on('pageerror', e => errors.push(`${name}: ${e.message}`)); return p;
 }
 // SHOTS=/un/dossier pour garder des captures ; les transitions d'entrée sont laissées finir

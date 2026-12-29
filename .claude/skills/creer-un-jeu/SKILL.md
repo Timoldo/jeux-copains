@@ -43,6 +43,7 @@ Exemple plus riche (placement caché, glisser-déposer, effets) : `public/batail
 - `onRound({ first, round, me, starter, moves, setup })` : appelé à chaque changement. `first` = début de manche ou retour dans la partie. Il peut être rappelé sans nouveau coup (présence, message).
 - `room.link.move(round, index, texte)` : coup, texte de 200 caractères au plus, `index` = nombre de coups déjà joués. `room.link.setup(round, texte)` : préparation par joueur, 2000 au plus, écrite une seule fois. `move` renvoie une promesse : `false` si le serveur a refusé.
 - `show`, `say`, `bubble`, `sheet`, `goHome`, `leaveRoom`, `rematch`, `foeName`, `makeStore`, `wait`.
+- `resultat(gagne)` : à appeler une fois à la fin de chaque partie, sur chaque téléphone ; compte les victoires.
 - `fx.js` : `play('tap'|'turn'|'hit'|'splash'|'sunk'|'fire'|'win'|'lose')`, `boom`, `splash`, `shoot`. Ajoute des sons dans `SOUNDS`.
 - La page doit garder les identifiants `home`, `game`, `bar`, `status`, `resume`, `goFriend`.
 - La partie contre l'ordinateur est enregistrée sous la clé `bot` de son `store`, et effacée à la fin.

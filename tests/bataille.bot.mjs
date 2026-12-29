@@ -5,7 +5,7 @@ const { chromium, devices } = createRequire(import.meta.url)('playwright');
 const SHOTS = process.env.SHOTS, errors = [], b = await chromium.launch();
 const { defaultBrowserType, ...o } = devices['iPhone SE'];
 const p = await (await b.newContext(o)).newPage(); p.on('pageerror', e => errors.push(e.message));
-await p.goto('http://127.0.0.1:8080/bataille/'); await p.tap('#botEasy');
+await p.goto(`http://127.0.0.1:${process.env.PORT_WEB || 8080}/bataille/`); await p.tap('#botEasy');
 if (SHOTS) await p.screenshot({ path: SHOTS + '/se-place.png' });
 // glisser un bateau : jamais de chevauchement à l'arrivée
 const m = await p.locator('#mine').boundingBox();
