@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Compteur de points</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#171a2b">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../icons/180.png">
+<link rel="icon" href="../icons/192.png">
+<link rel="stylesheet" href="../commun/base.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="setup" class="screen" hidden>
+  <header><a class="icon" id="toMenu" href="../" aria-label="Menu des jeux"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a><h2>Compteur de points</h2></header>
+  <div id="form">
+    <h3>Qui joue ?</h3>
+    <div id="names"></div>
+    <div id="known" class="chips"></div>
+    <button id="add" class="btn">Ajouter un joueur</button>
+    <h3>Objectif</h3>
+    <div id="targets" class="chips"></div>
+    <h3>Départ</h3>
+    <div id="starts" class="chips"></div>
+    <h3>Qui gagne ?</h3>
+    <div id="wins" class="chips"></div>
+  </div>
+  <button id="go" class="btn main">Commencer</button>
+</main>
+<main id="play" class="screen" hidden>
+  <header><button class="icon" id="back" aria-label="Joueurs et réglages"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="title"></h2>
+    <button class="icon" id="undo" aria-label="Annuler le dernier ajout"><svg viewBox="0 0 24 24"><path d="M8 4L4 8l4 4M4 8h10a6 6 0 0 1 0 12H8"/></svg></button>
+    <button class="icon" id="list" aria-label="Historique"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
+    <button class="icon" id="podium" aria-label="Classement et nouvelle partie"><svg viewBox="0 0 24 24"><path d="M7 4h10v5a5 5 0 0 1-10 0zM7 5H3q0 5 4 5M17 5h4q0 5-4 5M12 14v5M8 20h8"/></svg></button></header>
+  <div id="rows"></div>
+  <p id="tip"></p>
+  <div id="steps" role="group" aria-label="Valeur d'un appui court"></div>
+</main>
+<div id="cover" hidden><div id="panel" role="dialog" aria-modal="true" aria-labelledby="panelTitle"><header><h2 id="panelTitle"></h2><button class="icon" id="shut" aria-label="Fermer"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button></header><div id="body"></div></div></div>
+<div id="bubble" role="status" hidden></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>

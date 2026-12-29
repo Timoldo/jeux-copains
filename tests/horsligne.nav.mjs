@@ -13,7 +13,7 @@ assert.equal(await p.isVisible('#install'), false);
 await p.evaluate(() => { const e = new Event('beforeinstallprompt', { cancelable: true }); e.prompt = () => { window.asked = true; }; dispatchEvent(e); });
 if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + '/installer.png' });
 await p.tap('#install'); assert.ok(await p.evaluate(() => window.asked));
-await c.setOffline(true); await p.reload(); assert.equal(await p.locator('nav a').count(), JEUX.length);
+await c.setOffline(true); await p.reload(); assert.equal(await p.locator('#games a, #solo a').count(), JEUX.length);
 for (const j of JEUX) { await p.goto(U + j.id + '/'); await p.waitForSelector('#sound .on', { state: 'attached' }); }
-await p.goto(U + 'bataille/'); await p.tap('#botEasy'); await p.tap('#ready'); await p.waitForSelector('#game:not(.place)');
+await p.goto(U + 'scores/'); await p.waitForSelector('#names input'); await p.goto(U + 'bataille/'); await p.tap('#botEasy'); await p.tap('#ready'); await p.waitForSelector('#game:not(.place)');
 await b.close(); console.log('Hors connexion OK');

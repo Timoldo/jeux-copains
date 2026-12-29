@@ -20,11 +20,13 @@
     <div><input id="code" maxlength="40" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="K7PX2"><button id="join">Rejoindre</button></div>
     <p id="msg" role="alert"></p>
   </form>
-  <p id="jump"><a href="#plusieurs">À plusieurs</a><a href="#seul">Jeux solo</a></p>
+  <p id="jump"><a href="#plusieurs">À plusieurs</a><a href="#seul">Solo</a><a href="scores/">Scores</a></p>
   <h2 id="plusieurs">Avec des copains</h2>
   <nav id="games" aria-label="Jeux avec des copains"></nav>
   <h2 id="seul">Jeux solo</h2>
   <nav id="solo" aria-label="Jeux solo"></nav>
+  <h2>Autour de la table</h2>
+  <nav id="outils" aria-label="Outils"><a href="scores/"><img src="scores/affiche.svg" alt=""><span><strong>Compteur de points</strong>Pour vos jeux de cartes ou de société, jusqu'à 12 joueurs.</span></a></nav>
   <button id="install" hidden>Installer l'appli sur ce téléphone</button>
 </main>
 <script type="module" src="menu.js"></script>
