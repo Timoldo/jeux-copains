@@ -1,0 +1,55 @@
+/* Une ardoise d'écolier posée sur un bureau en bois. */
+:root{--sea:#6d4126;--deep:#4a2a17;--foam:#fff6e3;--red:#c8412b;--ink:#33241a;--ardoise:#27312f;--craie:#f4f1e6;--jaune:#ffd968;--vert:#a5dd8b}
+body{background:repeating-linear-gradient(91deg,#0000 0 78px,#4a2a1755 78px 80px),repeating-linear-gradient(90deg,#ffffff08 0 3px,#0000 3px 11px),var(--sea)}
+.btn{box-shadow:0 4px 0 #2d180b}.btn.main{box-shadow:0 4px 0 #842414}
+#home{justify-content:flex-end;padding-inline:0;padding-top:0}
+.scene{flex:1;min-height:150px;width:100%;object-fit:cover;margin-bottom:18px}
+#game{overflow:hidden;overflow:clip;padding-inline:6px;padding-bottom:max(6px,env(safe-area-inset-bottom,0px))}
+#game>*{max-width:560px}#game header{width:100%;min-height:46px}
+#status{margin:0 0 4px;font-size:clamp(19px,6vw,25px);min-height:28px}
+#people{display:flex;gap:5px;width:100%;margin-bottom:6px}
+#people div{flex:1;display:flex;align-items:center;justify-content:center;gap:4px;height:30px;padding:0 6px;border-radius:9px;background:var(--deep);font-weight:700;font-size:14px;transition:background .2s}
+#people b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#people svg{flex:none;width:15px;height:15px}
+#people .tour{background:var(--jaune);color:var(--ink)}#people .parti{opacity:.5}
+/* l'ardoise */
+#ardoise{position:relative;flex:1 1 0;min-height:0;width:100%;display:flex;flex-direction:column;align-items:center;padding:6px 8px 9px;border:7px solid #c99a5f;border-radius:16px;background:radial-gradient(120% 60% at 30% 25%,#ffffff12,#0000),radial-gradient(90% 40% at 80% 80%,#ffffff0d,#0000),var(--ardoise);box-shadow:inset 0 0 0 2px #0006,inset 0 5px 14px #0007,0 5px 0 #8f632f,0 9px 14px #0005;color:var(--craie)}
+#indice{min-height:22px;font-weight:650;font-size:15px;line-height:22px;color:var(--jaune);text-align:center;overflow-wrap:anywhere}
+#dessin{flex:1 1 0;min-height:0;width:100%}#dessin svg{display:block;width:100%;height:100%;fill:none;stroke:var(--craie);stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+#reste{position:absolute;left:10px;top:30px;font-weight:700;font-size:15px;line-height:1.150}#reste b{display:block;font:400 25px/1 Stencil,Impact,sans-serif}
+#rates{position:absolute;right:9px;top:32px;max-width:32%;list-style:none;text-align:right;font-weight:650;font-size:13px;line-height:17px;color:#ff9f8c;text-decoration:line-through;overflow-wrap:anywhere;max-height:102px;overflow:hidden}
+#info{min-height:22px;font-weight:600;font-size:15px;line-height:22px;text-align:center}
+.bois{stroke:#e2ac6c;stroke-width:6}.corde{stroke:#f1dfae;stroke-width:3.500}.pull{stroke:#8fc9f0;fill:#8fc9f038}.raies{stroke:#8fc9f0;stroke-width:3}.meche{stroke:var(--jaune);stroke-width:3.500}
+.fantome{opacity:.09}:is(.gagne,.perdu) .fantome{opacity:0}
+#dessin [data-t]{opacity:0}#dessin [data-t].on{opacity:1}
+#dessin [data-t]>.trait{stroke-dasharray:100 110;stroke-dashoffset:100;transition:stroke-dashoffset .5s ease-in-out}#dessin .on>.trait{stroke-dashoffset:0}
+#dessin .meche,#dessin .raies{transition:opacity .3s .35s}#dessin [data-t]:not(.on)>:is(.meche,.raies){opacity:0}
+#dessin .pull{transition:stroke-dashoffset .5s,fill-opacity .3s .3s}
+#dessin .vite *{transition:none!important}
+.mine{stroke-width:3;opacity:0}.mine circle{fill:var(--craie);stroke:none}
+[data-mine=calme] .calme,[data-mine=inquiet] .inquiet,[data-mine=sonne] .sonne{opacity:1;transition:opacity .2s .45s}
+.bonhomme{transform-origin:126px 13px}.perdu .bonhomme{animation:balance 1.800s ease-in-out infinite alternate}@keyframes balance{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
+.libre{opacity:0}.gagne .libre,.gagne .libre .mine{opacity:1}.gagne .bonhomme{opacity:0}.gagne .potence{opacity:.28;transition:opacity .4s}
+.gagne .saut{animation:saut .42s ease-out infinite alternate}@keyframes saut{to{transform:translateY(-14px)}}
+.confettis{stroke:var(--jaune)}.gagne .confettis{animation:pop .5s ease-out;transform-origin:126px 70px}
+/* le mot à trouver */
+#mot{width:100%;display:flex;flex-wrap:wrap;justify-content:center;gap:5px calc(var(--c)*.55);min-height:40px;align-items:flex-end;align-content:center}
+#mot .m{display:flex;flex-wrap:wrap;justify-content:center;gap:5px 0;max-width:100%}
+#mot i{width:var(--c);height:calc(var(--c)*1.120 + 7px);font:700 calc(var(--c)*.92)/calc(var(--c)*1.120 + 3px) Saira,sans-serif;text-align:center;border:solid transparent;border-width:0 1.500px;position:relative}
+#mot i.l::after{content:'';position:absolute;inset:auto 0 0;height:3px;border-radius:2px;background:var(--craie)}
+#mot i.s{width:calc(var(--c)*.5)}#mot i.neuf{animation:lettre .35s ease-out;color:var(--vert)}@keyframes lettre{from{transform:scale(1.900);opacity:0}}
+#mot i.cache{color:#f4f1e670}#mot i.rate{color:#ff9f8c}#mot i.brouillon{color:var(--jaune)}#mot i.ici::after{background:var(--jaune);height:5px}
+#mot p{font-weight:650;font-size:17px;opacity:.85}
+/* le clavier : touches collées (aucun trou sous le doigt), on peut viser puis relâcher */
+#clavier{width:100%;flex:none;display:grid;grid-template-columns:repeat(20,1fr);grid-auto-rows:clamp(50px,9.400vh,66px);margin-top:12px;touch-action:none}
+#clavier button{grid-column:span 2;position:relative;border:0;background:none;padding:0;color:var(--ink);font-weight:750;font-size:21px;cursor:pointer}
+#clavier button.large{grid-column:span 4;font-size:16px}#clavier button.tout{grid-column:span 8;font-size:18px}
+#clavier span{position:absolute;inset:2px 1.500px 4px;display:flex;align-items:center;justify-content:center;border-radius:8px;background:var(--foam);box-shadow:0 3px 0 #c4a877;transition:transform .07s,opacity .2s}
+#clavier .tout span,#clavier .large span{background:var(--red);color:#fff;box-shadow:0 3px 0 #842414}
+#clavier .bon span{background:#4f8a45;color:#fff;box-shadow:0 1px 0 #2f5a28}#clavier .faux span{background:#4a2a17;color:#c9a98c;box-shadow:none;text-decoration:line-through}
+#clavier .vise span{transform:translateY(3px);box-shadow:none}#clavier .vise:not([aria-disabled=true]):not(.large,.tout)::before{content:attr(data-k);position:absolute;z-index:3;left:50%;bottom:calc(100% + 2px);width:54px;height:56px;margin-left:-27px;border-radius:12px;background:var(--jaune);font-size:34px;line-height:56px;box-shadow:0 4px 10px #0007;pointer-events:none}
+#clavier .premier.vise::before{left:27px}#clavier .dernier.vise::before{left:calc(100% - 27px)}
+#clavier.attente span{opacity:.55}#clavier.attente :is(.bon,.faux) span{opacity:.8}#clavier [aria-disabled=true]{cursor:default}#clavier .large[aria-disabled=true] span{opacity:.5}
+/* choisir le mot */
+#choisir{margin-block:auto;padding:18px 16px;gap:9px;border:7px solid #c99a5f;border-radius:16px;background:var(--ardoise);box-shadow:inset 0 0 0 2px #0006,0 5px 0 #8f632f}
+#choisir .row{margin-top:8px}#choisir .btn{padding-inline:6px}#secretMsg{min-height:22px;font-size:15px;line-height:22px;color:var(--jaune);font-weight:600}
+#sheetText{white-space:pre-line;overflow-wrap:anywhere}
