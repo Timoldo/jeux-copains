@@ -13,6 +13,6 @@ await A.goto(URL_JEUX); await A.waitForSelector('#games em'); // « Partie en co
 await B.goto(URL_JEUX); await B.fill('#code', 'ZZZZZ'); await B.tap('#join'); await B.waitForFunction(() => document.getElementById('msg').textContent.startsWith('Aucune'));
 await B.fill('#code', code.toLowerCase()); await B.tap('#join'); await B.waitForURL('**/bataille/#' + code); assert.equal(await B.inputValue('#friend #code'), code);
 await B.goto('about:blank'); await B.goto(URL_JEUX + '#' + code); await B.waitForURL('**/bataille/#' + code); // ancien lien d'invitation
-await B.goto('about:blank'); await B.goto(URL_JEUX + 'bataille/'); await B.tap('.back'); await B.waitForSelector('#games a');
+await B.goto('about:blank'); await B.goto(URL_JEUX + 'bataille/'); await B.tap('a.back'); await B.waitForSelector('#games a');
 assert.equal(await B.evaluate(() => document.documentElement.scrollWidth > innerWidth), false); await pic(B, 'menu-se');
 await close(); assert.deepEqual(errors, []); console.log('Menu OK');

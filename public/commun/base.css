@@ -45,3 +45,11 @@ hr{width:100%;border:0;border-top:2px dashed #fff3d640;margin:14px 0}
 .back{color:inherit;font-weight:650;padding:10px;justify-self:center;text-underline-offset:4px}
 #lobbyList{list-style:none;display:flex;flex-wrap:wrap;justify-content:center;gap:8px}#lobbyList li{background:var(--deep);padding:6px 14px;border-radius:20px;font-weight:650}
 #status::first-letter,#sheetTitle::first-letter{text-transform:uppercase}
+button.back{border:0;background:none;text-decoration:underline;cursor:pointer}.links{display:flex;justify-content:center;gap:18px}
+#sheet{position:relative}#sheet .help{position:absolute;right:8px;top:8px}
+#rules{position:fixed;inset:0;z-index:12;display:flex;align-items:flex-end;justify-content:center;background:#0009;padding-top:calc(24px + env(safe-area-inset-top,0px))}
+#rules>div{display:flex;flex-direction:column;width:100%;max-width:560px;max-height:100%;background:var(--foam);color:var(--ink);border-radius:22px 22px 0 0;animation:up .25s ease-out}
+#rules header{width:100%;padding:8px 8px 0 20px}#rules h2{white-space:normal;font-size:26px}
+#rulesText{overflow-y:auto;overscroll-behavior:contain;padding:4px 20px max(24px,env(safe-area-inset-bottom,0px));font-size:16.500px;touch-action:pan-y;outline-offset:-3px}
+#rulesText h3{margin:16px 0 4px;font-size:18px;font-weight:800}#rulesText ul{padding-left:20px;display:grid;gap:5px}#rulesText p+p{margin-top:8px}
+#rulesText ul+p{margin-top:10px}

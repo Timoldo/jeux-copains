@@ -1,3 +1,4 @@
+import rules from './aide.js';
 import { PEOPLE, QUESTIONS, N, valid, replay, useful, botMove } from './regles.js';
 import { portrait } from './visages.js';
 import * as fx from '../commun/fx.js';
@@ -81,4 +82,4 @@ function onRound({ first, round, me, starter, moves, setup }) {
   if (moves.length < G.moves.length) { epoch++; busy = false; G.shown = Math.min(G.shown, moves.length); } // coup refusé par le serveur
   G.moves = moves; G.secrets = secrets.map((s, i) => s ?? G.secrets[i]); if (!busy) pump();
 }
-start({ id: 'qui-est-ce', title: 'Qui est-ce ?', store, onRound, resumeBot: bot, onHome() { epoch++; G = null; busy = false; } });
+start({ rules, id: 'qui-est-ce', title: 'Qui est-ce ?', store, onRound, resumeBot: bot, onHome() { epoch++; G = null; busy = false; } });

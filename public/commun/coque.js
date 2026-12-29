@@ -15,9 +15,11 @@ const uid = shared.get('id') || Array.from(crypto.getRandomValues(new Uint8Array
 shared.set('id', uid);
 const PHRASES = ['Bien joué !', 'Aïe !', 'Même pas peur', 'À toi !', 'Quelle chance…', 'On se refait ça ?'];
 
+const HELP = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9.300 9.500a2.800 2.800 0 1 1 4.200 2.400q-1.500.9-1.500 2.100M12 17v.1"/></svg>';
+
 document.body.insertAdjacentHTML('beforeend', `
 <main id="friend" class="screen" hidden>
-  <header><button class="icon" id="friendBack" aria-label="Retour"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Jouer avec un ami</h2></header>
+  <header><button class="icon" id="friendBack" aria-label="Retour"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Jouer avec un ami</h2><button class="icon help" aria-label="Règles du jeu">${HELP}</button></header>
   <div class="form" id="friendForm">
     <label for="name">Ton pseudo</label>
     <input id="name" maxlength="14" autocomplete="nickname" placeholder="Capitaine">
@@ -37,11 +39,13 @@ document.body.insertAdjacentHTML('beforeend', `
   </div>
 </main>
 <div id="bubble" role="status" hidden></div>
-<div id="shade" hidden><div id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"><h2 id="sheetTitle"></h2><p id="sheetText"></p><div id="sheetBtns"></div></div></div>`);
+<div id="shade" hidden><div id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"><button class="icon help" aria-label="Règles du jeu">${HELP}</button><h2 id="sheetTitle"></h2><p id="sheetText"></p><div id="sheetBtns"></div></div></div>
+<div id="rules" hidden><div role="dialog" aria-modal="true" aria-labelledby="rulesTitle"><header><h2 id="rulesTitle"></h2><button class="icon" id="rulesClose" aria-label="Fermer les règles"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button></header><div id="rulesText" tabindex="0"></div></div></div>`);
 $('bar').innerHTML = `
 <button id="quit" class="icon" aria-label="Quitter la partie"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
 <h2 id="versus"></h2>
 <button id="talk" class="icon" aria-label="Envoyer un message" hidden><svg viewBox="0 0 24 24"><path d="M4 5h16v11H10l-5 4v-4H4z"/></svg></button>
+<button class="icon help" aria-label="Règles du jeu">${HELP}</button>
 <button id="sound" class="icon" aria-label="Son"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="on" d="M16 9q3 3 0 6M18.5 6.5q5 5.5 0 11"/><path class="off" d="M16.5 9.5l5 5M21.5 9.5l-5 5"/></svg></button>`;
 $('bar').insertAdjacentHTML('afterend', '<p id="net" role="status" hidden></p>');
 
@@ -57,6 +61,13 @@ export function sheet(title, text, buttons) {
     b.onclick = () => { closeSheet(); fn?.(); }; return b;
   }));
   $('shade').hidden = false; $('sheetBtns').firstChild.focus({ preventScroll: true });
+}
+// Règles du jeu : par-dessus n'importe quel écran, sans jamais arrêter la partie.
+let back = null;
+function rules(on) {
+  if (on === !$('rules').hidden) return;
+  $('rules').hidden = !on;
+  if (on) { back = document.activeElement; $('rulesText').scrollTop = 0; $('rulesClose').focus({ preventScroll: true }); } else back?.focus?.({ preventScroll: true });
 }
 export const closeSheet = () => { $('shade').hidden = true; };
 export function say(text) { const s = $('status'); if (s.textContent === text) return; s.textContent = text; s.classList.remove('pop'); void s.offsetWidth; s.classList.add('pop'); }
@@ -148,6 +159,12 @@ function onRoom(d) {
 let sayN = Date.now();
 export function start(g) {
   game = { players: 2, onHome() {}, ...g };
+  $('rulesTitle').textContent = game.title; $('rulesText').innerHTML = game.rules; // texte écrit par nous (aide.js), jamais par un joueur
+  const link = Object.assign(document.createElement('button'), { className: 'back help', textContent: 'Règles du jeu' }), foot = document.createElement('div');
+  foot.className = 'links'; const all = document.querySelector('#home .back'); all.replaceWith(foot); foot.append(link, all);
+  for (const b of document.querySelectorAll('.help')) b.onclick = () => rules(true);
+  $('rulesClose').onclick = () => rules(false); $('rules').onclick = e => { if (e.target === $('rules')) rules(false); };
+  addEventListener('keydown', e => { if (e.key === 'Escape') rules(false); });
   $('create').onclick = () => connect(name => net.createRoom(uid, name, game.id));
   const join = code => connect(name => net.joinRoom(code, uid, name, game.id, game.players, !!game.min));
   $('join').onclick = () => { const code = $('code').value.trim().toUpperCase(); if (!/^[A-Z0-9]{5}$/.test(code)) return friendMsg('Le code fait 5 caractères.'); join(code); };

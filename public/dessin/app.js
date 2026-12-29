@@ -1,3 +1,4 @@
+import rules from './aide.js';
 import { DRAW, MIN, MAX, choices, replay, pack, unpack } from './regles.js';
 import * as fx from '../commun/fx.js';
 import { $, makeStore, show, sheet, say, room, nameOf, leaveRoom, rematch, start } from '../commun/coque.js';
@@ -170,4 +171,4 @@ function finish() {
   fx.play(won ? 'win' : 'lose'); cover('end', el('h2', 'Terminé !'));
   sheet(top ? won ? 'Égalité' : 'Égalité en tête' : won ? 'Victoire !' : `${nameOf(order[0])} gagne`, order.map(i => `${s.filter(x => x > s[i]).length + 1}. ${who(i)} : ${s[i]} points`).join('\n'), [['Revanche', rematch, 1], ['Menu', leaveRoom]]);
 }
-start({ id: 'dessin', title: 'Dessine et devine', store, players: MAX, min: MIN, onRound, resumeBot() {}, onHome() { epoch++; G = null; queue = []; sending = false; clearInterval(timer); } });
+start({ rules, id: 'dessin', title: 'Dessine et devine', store, players: MAX, min: MIN, onRound, resumeBot() {}, onHome() { epoch++; G = null; queue = []; sending = false; clearInterval(timer); } });

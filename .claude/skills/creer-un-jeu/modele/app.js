@@ -1,3 +1,4 @@
+import rules from './aide.js';
 import { replay, botMove } from './regles.js';
 import * as fx from '../commun/fx.js';
 import { $, wait, makeStore, show, sheet, say, room, foeName, goHome, leaveRoom, rematch, start } from '../commun/coque.js';
@@ -69,4 +70,4 @@ function onRound({ first, me, starter, moves }) {
   if (moves.length < G.moves.length) { epoch++; busy = false; G.moves = moves; G.shown = Math.min(G.shown, moves.length); draw(); } // coup refusé par le serveur
   G.moves = moves; pump();
 }
-start({ id: '__ID__', title: "__TITRE__", store, onRound, resumeBot: bot, onHome() { epoch++; G = null; busy = false; } });
+start({ rules, id: '__ID__', title: "__TITRE__", store, onRound, resumeBot: bot, onHome() { epoch++; G = null; busy = false; } });

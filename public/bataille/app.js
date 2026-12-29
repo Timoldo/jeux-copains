@@ -1,3 +1,4 @@
+import rules from './aide.js';
 import { N, SHIPS, randomFleet, encode, decode, canPlace, cellsOf, replay, botShot } from './engine.js';
 import { shipSvg } from './ships.js';
 import * as fx from '../commun/fx.js';
@@ -227,4 +228,4 @@ function onRound({ first, me, starter, raw }) {
   if (shots.length < G.shots.length) { G.shots = shots; G.shown = Math.min(G.shown, shots.length); epoch++; busy = false; drawGame(G.shown); } // tir refusé par le serveur
   G.shots = shots; pump();
 }
-start({ id: 'bataille', title: 'Bataille navale', store, onRound, resumeBot, onHome() { epoch++; G = null; busy = false; } });
+start({ rules, id: 'bataille', title: 'Bataille navale', store, onRound, resumeBot, onHome() { epoch++; G = null; busy = false; } });
