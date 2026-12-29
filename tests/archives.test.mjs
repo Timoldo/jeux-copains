@@ -52,6 +52,7 @@ for (const g of ALL) test(`${g.game || 'bataille'} à ${g.n} : finie, pas finie,
     const k = a.shots ? 'shots' : 'moves', junk = a.shots ? { p: 5, c: 999 } : { p: 7, v: '<b>' }; await is(room(g, s, { 0: { ...a, [k]: [junk, ...a[k]] } }), true, 'coup inventé');
   }
 });
+test('les jeux de groupe disent eux-mêmes si la partie est finie', async () => { for (const id of ['pendu', 'imposteur', 'dix']) assert.equal(typeof (await import(`../public/${id}/regles.js`)).finie, 'function', id); });
 test('données bizarres : jamais d’erreur, jamais finie', async () => {
   const warn = console.warn; console.warn = () => {};
   for (const d of [null, undefined, 3, 'x', {}, { game: '../../x' }, { game: 'inconnu' }, { game: 'constructor' }, { game: 7 }, { game: 'klondike', players: who(2) }]) assert.equal(await finie(d, CODE), false);

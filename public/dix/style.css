@@ -60,7 +60,7 @@ textarea{font:650 19px/1.3 Saira,sans-serif;color:var(--ink);width:100%;flex:non
 @media(min-height:700px){.notes{gap:12px;margin-block:auto}.notes .carton{width:calc(25% - 9px);aspect-ratio:1.15;max-height:92px;font-size:38px}.v-r .phrase,.v-w .phrase{margin-top:auto}.v-w .soft{margin-bottom:auto}.v-r{gap:14px}}
 /* clavier ouvert */
 .kb header,.kb #people,.kb #status,.kb .secret span:last-child{display:none}.kb .secret{position:absolute;right:14px;top:6px;width:auto;padding:4px 6px;z-index:2;border-radius:12px}.kb .secret .carton{width:42px;height:42px;font-size:24px;border-radius:9px}
-.kb #panel{gap:8px;padding-top:8px}.kb .sex{align-self:flex-start;min-height:46px}.kb textarea{height:76px;padding-block:9px}
+.kb #panel{gap:8px;padding-top:8px}.kb .sex{align-self:flex-start;min-height:46px}@media(max-width:360px){.kb .sex{font-size:17px;gap:5px}.kb .sex button{min-width:42px}}.kb textarea{height:76px;padding-block:9px}
 /* prénoms */
 #names{justify-content:flex-start}#namesForm{width:100%;max-width:440px;display:grid;gap:12px;padding-top:4px}#namesList{display:grid;gap:9px}
 #namesList>div{display:flex;align-items:center;gap:10px}#namesList .pion{width:32px;height:32px;font-size:16px}#namesList input{flex:1;height:48px;border:0;border-radius:12px;padding:0 14px;background:var(--foam);color:var(--ink);font-size:18px;font-weight:650;user-select:text;-webkit-user-select:text}#namesList input::placeholder{color:#1f2a5299;font-weight:500}
