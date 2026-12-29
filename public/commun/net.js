@@ -16,7 +16,8 @@ async function open() {
   if (local) fb.connectDatabaseEmulator(db, local[1], +local[2]);
 }
 const limit = (p, ms = 12000) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('timeout')), ms))]);
-const newCode = () => Array.from(crypto.getRandomValues(new Uint32Array(5)), n => LETTERS[n % LETTERS.length]).join('');
+// jamais tout en chiffres : Firebase classerait ce salon à part, hors de la liste du tricheur
+const newCode = () => { for (;;) { const c = Array.from(crypto.getRandomValues(new Uint32Array(5)), n => LETTERS[n % LETTERS.length]).join(''); if (/[A-Z]/.test(c)) return c; } };
 
 export async function createRoom(id, name, game) {
   await open();

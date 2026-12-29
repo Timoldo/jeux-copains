@@ -11,6 +11,7 @@ const SECRETS = {
   laser: ['setup', async () => { const r = await import('../laser/regles.js'); return r.encode(r.randomMine()); }, 'Mélanger les cristaux de'],
   bataille: ['fleets', async () => { const e = await import('../bataille/engine.js'); return e.encode(e.randomFleet()); }, 'Déplacer les bateaux de'],
 };
+const GROUP = ['dessin', 'dekal']; // jeux à nombre variable : setup[0] contient le nombre de joueurs, on n'y touche pas
 const list = o => { const l = []; for (let i = 0; o?.[i]; i++) l.push(o[i]); return l; };
 const pairs = (o, f = x => x) => Object.fromEntries([0, 1].filter(i => o?.[1 - i] != null).map(i => [i, f(o[1 - i])]));
 
@@ -32,7 +33,7 @@ function swap() { // chacun récupère la position de l'autre : pièces, secrets
   change(c, 'Camps échangés');
 }
 async function secret(p) { const [dir, make] = SECRETS[id()], old = now()[dir]?.[p]; if (old == null) return bubble('Rien à changer pour l’instant'); change({ [at(`${dir}/${p}`)]: await make(old) }, 'C’est changé'); }
-function reset() { change(id() === 'dessin' ? { [at('moves')]: null } : { [`rounds/${room.round || 0}`]: null }, 'Manche remise à zéro'); }
+function reset() { change(GROUP.includes(id()) ? { [at('moves')]: null } : { [`rounds/${room.round || 0}`]: null }, 'Manche remise à zéro'); }
 
 export function panel() {
   document.body.insertAdjacentHTML('beforeend', `<button id="mask" aria-label="Panneau du tricheur"><svg viewBox="0 0 24 24"><path d="M2 8q5-3 10 0 5-3 10 0 0 9-6 9-3 0-4-3-1 3-4 3-6 0-6-9z"/><path d="M6 11q2-1 3 1M18 11q-2-1-3 1"/></svg></button>
@@ -49,7 +50,7 @@ export function panel() {
   const see = p => { location.hash = `#triche=${room.code}.${p}`; location.reload(); };
   $('mask').onclick = () => {
     const d = room?.data; if (!d) return bubble('Partie introuvable');
-    const seats = Object.keys(d.players).map(Number), two = seats.length === 2 && id() !== 'dessin', s = SECRETS[id()];
+    const seats = Object.keys(d.players).map(Number), two = seats.length === 2 && !GROUP.includes(id()), s = SECRETS[id()];
     $('cheatTitle').textContent = 'Écran de ' + nameOf(room.me);
     body.replaceChildren(
       button(spy.hands ? 'Tu joues à sa place : arrêter' : 'Jouer à sa place', () => { spy.hands = !spy.hands; close(); bubble(spy.hands ? `Tu joues pour ${nameOf(room.me)}` : 'Tu regardes seulement'); }, spy.hands ? 'on' : ''),

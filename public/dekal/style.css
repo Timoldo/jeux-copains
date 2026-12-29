@@ -1,0 +1,39 @@
+/* Couleurs du jeu : fond, boutons, texte clair, accent, texte foncé */
+:root{--sea:#26303c;--deep:#43536a;--foam:#fbf7ea;--red:#c6ee3a;--ink:#18202a}
+.btn{box-shadow:0 4px 0 #141b23}.btn.main{color:#18202a;box-shadow:0 4px 0 #7d9a12}
+#home{justify-content:flex-end;padding-inline:0;padding-top:0}
+.scene{flex:1;min-height:170px;width:100%;object-fit:cover;margin-bottom:18px}
+#game{overflow:hidden;overflow:clip;padding-inline:8px}
+#status{margin:0 0 4px;font-size:clamp(18px,5.500vw,24px);min-height:28px}
+#foes{display:flex;justify-content:center;gap:6px;width:100%;max-width:520px;margin-top:auto}
+#foes div.foe{flex:0 1 92px;background:#18202a;border-radius:10px;padding:4px;border:2px solid transparent;text-align:center}
+#foes .foe.on{border-color:var(--red)}#foes .foe.gone{opacity:.5}
+#foes p{font-size:12px;line-height:16px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mini{display:grid;grid-template-columns:repeat(4,1fr);gap:1.500px;width:min(100%,64px);margin:2px auto 0}
+.mini i{aspect-ratio:1;border-radius:3px;background:#4d5f78;font:800 9px/1 Saira,sans-serif;display:grid;place-items:center;color:#18202a}
+.mini i.none{background:none}.mini i.up{background:var(--k)}.mini i.pair{opacity:.35}
+#center{display:flex;justify-content:center;align-items:center;gap:6px;min-height:62px;margin-top:6px}
+#center button{position:relative;width:48px;height:52px;padding:0;border:0;background:none;color:#18202a;cursor:pointer;transition:transform .12s}
+#center button:disabled{cursor:default}#center button.pick{transform:translateY(-5px) scale(1.120)}
+#center .face{inset:1px}#center button.pick .face{box-shadow:0 0 0 3px #fff,0 6px 10px #000a}
+#center.wait button{opacity:.75}
+#board{--c:min((100vw - 108px)/4,(100dvh - var(--rest,398px))/4,92px);position:relative;width:calc(var(--c)*4);height:calc(var(--c)*4);margin:46px;flex:none;touch-action:manipulation}
+#board::before{content:"";position:absolute;inset:-5px;border-radius:16px;background:#18202a}
+#cards{position:absolute;inset:0}
+.card{position:absolute;left:0;top:0;width:var(--c);height:var(--c);padding:0;border:0;background:none;color:#18202a;transform:translate(calc(var(--x)*100%),calc(var(--y)*100%));transition:transform .38s cubic-bezier(.3,1.250,.5,1),opacity .4s;cursor:default}
+.face{position:absolute;inset:3px;border-radius:22%;background:var(--k);display:grid;place-items:center;overflow:hidden;box-shadow:inset 0 -4px 0 #0003,inset 0 2px 0 #fff6;font:400 calc(var(--c)*.5)/1 Stencil,Impact,sans-serif;transition:scale .3s,opacity .5s}
+#center .face{font:400 25px/1 Stencil,Impact,sans-serif;border-radius:12px}
+.face::before,.face::after{content:"";position:absolute;width:42%;height:42%;border-radius:28%;background:#fff3}.face::before{left:-12%;top:14%}.face::after{right:-12%;bottom:14%}
+.face b{font-weight:400;z-index:1}
+.back .face{background:#5a6f8c;box-shadow:inset 0 -4px 0 #0004,inset 0 2px 0 #fff3}.back .face::before{left:14%;top:14%;background:#c6ee3a}.back .face::after{right:14%;bottom:14%;background:#fbf7ea55}
+#board.flip .back{cursor:pointer}#board.flip .back .face{animation:call .7s ease-in-out infinite alternate}@keyframes call{to{scale:.93}}
+.pair .face{box-shadow:0 0 0 3px #fff,inset 0 -4px 0 #0003}
+#board.end .pair{opacity:0}#board.end .pair .face{scale:.2}
+.arrow{position:absolute;width:var(--c);height:44px;border:0;border-radius:14px;background:var(--red);color:#18202a;padding:0;cursor:pointer;display:grid;place-items:center;transition:opacity .15s,transform .08s}
+.arrow.L,.arrow.R{width:44px;height:var(--c)}.arrow:disabled{opacity:.25}
+.arrow svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:3.500;stroke-linecap:round;stroke-linejoin:round}
+.arrow.L{left:-48px;top:calc(var(--c)*var(--n))}.arrow.R{right:-48px;top:calc(var(--c)*var(--n))}.arrow.U{top:-48px;left:calc(var(--c)*var(--n))}.arrow.D{bottom:-48px;left:calc(var(--c)*var(--n))}
+.arrow.R svg{rotate:180deg}.arrow.U svg{rotate:90deg}.arrow.D svg{rotate:-90deg}
+#info{font-weight:650;font-size:15px;min-height:22px;margin:0 0 auto;text-align:center}
+#sheetText{white-space:pre-line}
+@media(max-height:600px){#board{--rest:386px}.mini{width:min(100%,52px)}}
