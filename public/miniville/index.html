@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Miniville</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2f7fa8">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../icons/180.png">
+<link rel="icon" href="../icons/192.png">
+<link rel="stylesheet" href="../commun/base.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="home" class="screen">
+  <img class="scene" src="affiche.svg" alt="">
+  <h1>Miniville</h1>
+  <div class="menu">
+    <button id="resume" class="btn main" hidden>Reprendre la partie</button>
+    <button id="goFriend" class="btn main">Jouer avec des amis</button>
+    <div class="row">
+      <button id="botEasy" class="btn">Ordi facile</button>
+      <button id="botHard" class="btn">Ordi difficile</button>
+    </div>
+    <p>De 2 à 4 joueurs. Contre l'ordi, vous êtes trois.</p>
+    <a class="back" href="../">Tous les jeux</a>
+  </div>
+</main>
+<main id="game" class="screen" hidden>
+  <header id="bar"></header>
+  <p id="status" role="status" aria-live="polite"></p>
+  <div id="people"></div>
+  <div id="table"><div id="dice" role="img" aria-label="Dés"></div><p id="info" aria-live="polite"></p></div>
+  <div id="town"></div>
+  <div id="marks"></div>
+  <div id="act"></div>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>

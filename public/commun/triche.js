@@ -11,7 +11,7 @@ const SECRETS = {
   laser: ['setup', async () => { const r = await import('../laser/regles.js'); return r.encode(r.randomMine()); }, 'Mélanger les cristaux de'],
   bataille: ['fleets', async () => { const e = await import('../bataille/engine.js'); return e.encode(e.randomFleet()); }, 'Déplacer les bateaux de'],
 };
-const GROUP = ['dessin', 'dekal']; // jeux à nombre variable : setup[0] contient le nombre de joueurs, on n'y touche pas
+const GROUP = ['dessin', 'dekal', 'miniville']; // jeux à nombre variable : setup[0] contient le nombre de joueurs, on n'y touche pas
 const list = o => { const l = []; for (let i = 0; o?.[i]; i++) l.push(o[i]); return l; };
 const pairs = (o, f = x => x) => Object.fromEntries([0, 1].filter(i => o?.[1 - i] != null).map(i => [i, f(o[1 - i])]));
 

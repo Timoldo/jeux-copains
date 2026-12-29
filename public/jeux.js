@@ -9,4 +9,5 @@ export const JEUX = [
   { id: "dessin", title: "Dessine et devine", text: "De 2 à 8 copains : un dessine, les autres devinent.", prefix: "dessin-" },
   { id: "laser", title: "Bataille laser", text: "Tire des lasers pour deviner où sont cachés les cristaux.", prefix: "laser-" },
   { id: "dekal", title: "Dékal", text: "Pousse tes cartes pour aligner les mêmes et garder le moins de points.", prefix: "dekal-" },
+  { id: "miniville", title: "Miniville", text: "Lance les dés, construis ta ville et finis tes quatre monuments en premier.", prefix: "miniville-" },
 ];
