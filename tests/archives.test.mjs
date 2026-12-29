@@ -36,7 +36,7 @@ const room = (g, starter, rounds) => { if (g.game && ['dessin', 'dekal', 'minivi
 const cut = R => { const k = R.shots ? 'shots' : 'moves'; return { ...R, [k]: R[k].slice(0, -1) }; };
 
 test('tous les jeux à plusieurs sont vérifiés', () => {
-  const known = new Set(ALL.map(g => g.game || 'bataille')); for (const j of JEUX) if (!j.solo && !['pendu', 'imposteur', 'dix'].includes(j.id)) assert.ok(known.has(j.id), j.id);
+  const known = new Set(ALL.map(g => g.game || 'bataille')); for (const j of JEUX) if (!j.solo && !['pendu', 'imposteur', 'dix', 'front'].includes(j.id)) assert.ok(known.has(j.id), j.id);
 });
 for (const g of ALL) test(`${g.game || 'bataille'} à ${g.n} : finie, pas finie, revanche`, async () => {
   const is = (d, v, why) => finie(d, CODE).then(x => assert.equal(x, v, why));
@@ -52,7 +52,7 @@ for (const g of ALL) test(`${g.game || 'bataille'} à ${g.n} : finie, pas finie,
     const k = a.shots ? 'shots' : 'moves', junk = a.shots ? { p: 5, c: 999 } : { p: 7, v: '<b>' }; await is(room(g, s, { 0: { ...a, [k]: [junk, ...a[k]] } }), true, 'coup inventé');
   }
 });
-test('les jeux de groupe disent eux-mêmes si la partie est finie', async () => { for (const id of ['pendu', 'imposteur', 'dix']) assert.equal(typeof (await import(`../public/${id}/regles.js`)).finie, 'function', id); });
+test('les jeux de groupe disent eux-mêmes si la partie est finie', async () => { for (const id of ['pendu', 'imposteur', 'dix', 'front']) assert.equal(typeof (await import(`../public/${id}/regles.js`)).finie, 'function', id); });
 test('données bizarres : jamais d’erreur, jamais finie', async () => {
   const warn = console.warn; console.warn = () => {};
   for (const d of [null, undefined, 3, 'x', {}, { game: '../../x' }, { game: 'inconnu' }, { game: 'constructor' }, { game: 7 }, { game: 'klondike', players: who(2) }]) assert.equal(await finie(d, CODE), false);
