@@ -51,4 +51,9 @@ await look(dc, ['Alex', 'Sam'][s]);
 const paper = await P[s].locator('#paper').boundingBox(), ink = p => p.evaluate(() => document.getElementById('paper').getContext('2d').getImageData(0, 0, 1024, 1024).data.some(Boolean)); await P[s].mouse.move(paper.x + 40, paper.y + 40); await P[s].mouse.down(); for (let i = 0; i < 90; i++) await P[s].mouse.move(paper.x + 40 + i * 2, paper.y + 40 + 30 * (i % 2)); await P[s].mouse.up();
 for (const p of [...P, X]) await until(() => ink(p)); await X.waitForTimeout(700); await act('Annuler'); for (const p of [...P, X]) await until(async () => !await ink(p));
 await X.goto(U + 'tricheur/'); await X.tap('#out'); await X.waitForURL(U); assert.equal(await X.evaluate(() => localStorage.getItem('triche')), null);
+// le panneau a servi : la preuve enregistrée ne doit aider aucun inconnu, qui écrit directement dans la base
+{ const T = { '.sv': 'timestamp' }, c = await pair(A, B, 'othello'), avant = JSON.stringify((await read('rooms/' + c)).players);
+  await X.goto(U + 'tricheur/'); await X.evaluate(async c => { const n = await import('../commun/net.js'); await n.cheat("c'est un essai", c, { say: null }); }, c);
+  for (const proof of [{ 'admin/proof/at': T }, { 'admin/proof/x': 1 }, { 'admin/proof': null }, { 'admin/proof': 'faux.2' }, { 'admin/proof': { k: 'faux', at: T } }, { 'admin/proof': '.1' }, {}]) assert.equal(await anon('', { [`rooms/${c}/players/0/name`]: 'Zut', ...proof }, 'PATCH'), 401, JSON.stringify(proof));
+  assert.equal(await anon('admin/proof', null), 401); const juste = { [`rooms/${c}/starter`]: 1, 'admin/proof': "c'est un essai.unique" }; assert.equal(await anon('', juste, 'PATCH'), 200); assert.equal(await anon('', juste, 'PATCH'), 401, 'preuve rejouée'); assert.equal(JSON.stringify((await read('rooms/' + c)).players), avant); }
 await close(); assert.deepEqual(errors, []); console.log('Tricheur OK');

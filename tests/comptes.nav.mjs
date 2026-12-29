@@ -74,7 +74,7 @@ await A2.tap('[data-tab=old]'); await plein(A2, 'compte-entrer'); await A2.tap('
 await A2.fill('#id', 'léo_7'); await A2.fill('#mdp', MDP); await A2.tap('#go'); await dedans(A2); assert.equal(await A2.inputValue('#nom'), 'Martin');
 // jeux préférés, dans le menu : l'étoile n'ouvre pas le jeu
 await A.goto(U); await A.waitForSelector('#me svg path[fill="#c9b0f5"]'); await taille(A, '.star'); await A.tap('.card[data-id=laser] .star'); await A.tap('.card[data-id=spider] .star'); await until(async () => (await read('comptes/leo_7/favoris'))?.spider);
-assert.equal(A.url(), U); assert.equal(await A.locator('#games a').first().getAttribute('href'), 'laser/'); assert.equal(await A.locator('#solo a').first().getAttribute('href'), 'spider/'); assert.equal(await A.locator('nav a').count(), JEUX.length);
+assert.equal(A.url(), U); assert.equal(await A.locator('#games a').first().getAttribute('href'), 'laser/'); assert.equal(await A.locator('#solo a').first().getAttribute('href'), 'spider/'); assert.equal(await A.locator('#games a, #solo a').count(), JEUX.length);
 await A.evaluate(() => scrollTo(0, 0)); await pic(A, 'compte-menu'); await A.evaluate(() => document.getElementById('solo').scrollIntoView()); await pic(A, 'compte-menu-solo'); await large(A);
 await A.tap('.card[data-id=spider] .star'); await until(async () => !(await read('comptes/leo_7/favoris')).spider);
 // partie : pseudo prérempli, avatar chez l'autre seulement s'il a un compte
@@ -118,11 +118,13 @@ await A.waitForFunction(() => document.getElementById('info').textContent.includ
 /* ---------- anciennes règles (dans une base à part) : message clair, jeu intact ---------- */
 {
   const R = JSON.parse(readFileSync(new URL('../database.rules.json', import.meta.url), 'utf8')); for (const n of ['version', 'cles', 'preuves', 'comptes']) delete R.rules[n]; delete R.rules.rooms.$code.players.$p.a;
+  R.rules.admin.proof['.write'] = "newData.child('k').val() === \"MOT_DE_PASSE\" && newData.child('at').val() === now"; const W = R.rules.rooms.$code, neuve = /\(newData\.parent\(\)\.parent\(\)\.child\('admin\/proof'\)\.isString\(\).*root\.child\('admin\/proof'\)\.val\(\)\)/; assert.match(W['.write'], neuve); W['.write'] = W['.write'].replace(neuve, "newData.parent().parent().child('admin/proof/at').val() === now");
   assert.equal((await fetch(`${DB}/.settings/rules.json?ns=ancien`, { method: 'PUT', headers: { Authorization: 'Bearer owner' }, body: JSON.stringify(R) })).status, 200);
   const P = [await phone('C', 'iPhone SE'), await phone('D')]; for (const p of P) await p.context().route('**/commun/config.js', r => r.fulfill({ contentType: 'text/javascript', body: `export const DATABASE_URL='${DB}/?ns=ancien'` }));
   await P[0].goto(U + 'compte/'); await P[0].waitForFunction(() => document.getElementById('info').textContent.includes('pas encore activés')); assert.ok(await P[0].isDisabled('#go')); await plein(P[0], 'compte-inactif');
   // même avec un reste de compte sur le téléphone, on joue
   await P[0].evaluate(k => localStorage.setItem('compte', JSON.stringify({ id: 'zoe', k, vu: 0, profil: { cree: 1, jeu: 'Zoé', avatar: 'chat-1' } })), K);
-  await P[0].goto(U); await P[0].waitForTimeout(1200); await pair(P[0], P[1], 'othello'); assert.ok(await P[0].evaluate(() => !JSON.parse(localStorage.getItem('compte')).perdu));
+  await P[0].goto(U); await P[0].waitForTimeout(1200); const c = await pair(P[0], P[1], 'othello'); await P[0].evaluate(async c => { const n = await import('../commun/net.js'); await n.cheat('MOT_DE_PASSE', c, { starter: 1 }); }, c); // l'accès tricheur marche encore
+  assert.ok(await P[0].evaluate(async c => { const n = await import('../commun/net.js'); return n.cheat('faux', c, { starter: 0 }).then(() => false, () => true); }, c)); assert.ok(await P[0].evaluate(() => !JSON.parse(localStorage.getItem('compte')).perdu));
 }
 await close(); assert.deepEqual(errors, []); console.log('Comptes OK');

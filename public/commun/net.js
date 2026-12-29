@@ -73,9 +73,12 @@ export async function allRooms(k, one) {
 export const isCheater = async k => { try { await allRooms(k, true); return true; } catch { return false; } };
 // change n'importe quoi dans un salon ; changes = { chemin: valeur }, '' = le salon entier
 export async function cheat(k, code, changes) {
-  await open(); const all = { 'admin/proof': { k, at: fb.serverTimestamp() } };
+  await open(); const all = {};
   for (const [p, v] of Object.entries(changes)) all[`rooms/${code}${p && '/' + p}`] = v === 'now' ? fb.serverTimestamp() : v;
-  await limit(fb.update(fb.ref(db), all));
+  // preuve « secret.numéro », différente à chaque envoi : ce qui est déjà enregistré ne sert donc à personne d'autre
+  const send = proof => limit(fb.update(fb.ref(db), { ...all, 'admin/proof': proof }));
+  try { await send(`${k}.${Date.now()}-${Math.random().toString(36).slice(2, 10)}`); }
+  catch (e) { if (!/permission/i.test(e.code + e.message)) throw e; await send({ k, at: fb.serverTimestamp() }); } // règles Firebase d'avant les comptes
 }
 
 // ghost : regarde sans se montrer (aucune trace de présence)
