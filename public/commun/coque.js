@@ -2,6 +2,7 @@
 // Un jeu appelle start({...}) et ne s'occupe que de ses règles et de son affichage.
 import * as fx from './fx.js';
 import * as net from './net.js';
+import { moi, compter, vider } from './compte.js';
 
 export const $ = id => document.getElementById(id);
 export const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -50,6 +51,7 @@ document.body.insertAdjacentHTML('beforeend', `
 <div id="rules" hidden><div role="dialog" aria-modal="true" aria-labelledby="rulesTitle"><header><h2 id="rulesTitle"></h2><button class="icon" id="rulesClose" aria-label="Fermer les règles"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button></header><div id="rulesText" tabindex="0"></div></div></div>`);
 $('bar').innerHTML = `
 <button id="quit" class="icon" aria-label="Quitter la partie"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+<span id="face" class="face" hidden></span>
 <h2 id="versus"></h2>
 <button id="talk" class="icon" aria-label="Envoyer un message" hidden><svg viewBox="0 0 24 24"><path d="M4 5h16v11H10l-5 4v-4H4z"/></svg></button>
 <button class="icon help" aria-label="Règles du jeu">${HELP}</button>
@@ -59,6 +61,7 @@ $('bar').insertAdjacentHTML('afterend', '<p id="net" role="status" hidden></p>')
 /* ---------- écrans et messages ---------- */
 export function show(id) {
   document.querySelectorAll('.screen').forEach(s => { s.hidden = s.id !== id; });
+  if (id === 'game') partie = null;
   if (id === 'home') $('resume').hidden = !(game.store.get('room') || game.store.get('bot'));
 }
 export function sheet(title, text, buttons) {
@@ -83,7 +86,18 @@ export function bubble(text, ms = 2600) { $('bubble').textContent = text; $('bub
 
 // À appeler une seule fois par manche ou partie finie, sur chaque téléphone : gagne = ce joueur a gagné.
 // (Rejouer ou recharger une partie déjà finie ne doit pas la recompter.)
-export function resultat(gagne) { void gagne; }
+// null = égalité. Sans compte, ou en regardant comme tricheur, rien n'est compté.
+let partie = null; // numéro de la partie contre l'ordinateur ou en solo, renouvelé à chaque début
+export function resultat(gagne) {
+  if (spy) return;
+  if (room) compter(game.id, `${room.code}-${room.round}`, gagne, true);
+  else compter(game.id, partie ||= 's' + Array.from(crypto.getRandomValues(new Uint8Array(6)), b => b.toString(16).padStart(2, '0')).join(''), gagne, false);
+}
+// avatar d'un joueur connecté à son compte ; les dessins ne sont chargés que s'il y en a un
+async function face(e, code = '') {
+  if (e.dataset.a === code) return; e.dataset.a = code; e.hidden = true; if (!code) return;
+  try { const svg = (await import('./avatars.js')).avatar(code); if (e.dataset.a === code && svg) { e.innerHTML = svg; e.hidden = false; } } catch (x) { console.warn(x); }
+}
 
 /* ---------- partie à distance ---------- */
 let game = null;
@@ -93,12 +107,12 @@ export const foeName = () => nameOf(1 - room?.me);
 export function goHome() { if (spy) return leaveRoom(); game.onHome(); closeSheet(); show('home'); }
 export function leaveRoom() {
   if (spy) { location.href = '../tricheur/'; return; }
-  room?.link?.stop(true); room = null; game.store.set('room', null); $('net').hidden = true; goHome(); }
+  room?.link?.stop(true); room = null; game.store.set('room', null); $('net').hidden = true; face($('face')); goHome(); }
 export function rematch() { if (room) room.link.want(room.round + 1); }
 
 const friendMsg = t => { $('friendMsg').textContent = t; };
 function friendScreen(code = '') {
-  $('friendForm').hidden = false; $('lobby').hidden = true; $('code').value = code; $('name').value = shared.get('name') || '';
+  $('friendForm').hidden = false; $('lobby').hidden = true; $('code').value = code; $('name').value = moi()?.jeu || shared.get('name') || '';
   $('create').disabled = $('join').disabled = !net.configured();
   friendMsg(net.configured() ? '' : 'Le jeu à distance n’est pas activé sur cette version.');
   show('friend');
@@ -143,7 +157,10 @@ async function drawQr(code) { // chargé seulement ici ; sans lui, le code et le
 function waitingRoom(d) {
   lobby();
   const here = Object.keys(d.players).map(Number).filter(i => d.presence?.[i] !== 'left'), ok = here.length >= game.min;
-  $('lobbyList').replaceChildren(...here.map(i => Object.assign(document.createElement('li'), { textContent: d.players[i].name + (i === room.me ? ' (toi)' : '') })));
+  $('lobbyList').replaceChildren(...here.map(i => {
+    const li = document.createElement('li'), pic = document.createElement('span'); pic.className = 'face'; face(pic, d.players[i].a);
+    li.append(pic, d.players[i].name + (i === room.me ? ' (toi)' : '')); return li;
+  }));
   $('launch').hidden = room.me !== 0; $('launch').disabled = !ok; $('launch').textContent = ok ? `Commencer à ${here.length}` : 'Commencer';
   $('lobbyMsg').textContent = !ok ? 'En attente de tes amis…' : room.me ? `${nameOf(0)} va lancer la partie…` : here.length < game.players ? 'D’autres amis peuvent encore entrer.' : 'Tout le monde est là !';
 }
@@ -160,7 +177,7 @@ function onRoom(d) {
   if (!n) return waitingRoom(d);
   if (room.me >= n) { const code = room.code; leaveRoom(); friendScreen(code); return friendMsg('Cette partie a commencé juste avant ton arrivée.'); }
   if (others().some(i => !d.players[i])) return lobby();
-  banner(); $('versus').textContent = n > 2 ? `Partie à ${n}` : 'Contre ' + others().map(nameOf).join(', ');
+  banner(); $('versus').textContent = n > 2 ? `Partie à ${n}` : 'Contre ' + others().map(nameOf).join(', '); face($('face'), n > 2 ? '' : d.players[1 - room.me]?.a);
   const said = {};
   for (const i of others()) {
     const line = d.say?.[i]; said[i] = line?.n || 0;
@@ -191,8 +208,8 @@ export function start(g) {
   for (const b of document.querySelectorAll('.help')) b.onclick = () => rules(true);
   $('rulesClose').onclick = () => rules(false); $('rules').onclick = e => { if (e.target === $('rules')) rules(false); };
   addEventListener('keydown', e => { if (e.key === 'Escape') rules(false); });
-  $('create').onclick = () => connect(name => net.createRoom(uid, name, game.id));
-  const join = code => connect(name => net.joinRoom(code, uid, name, game.id, game.players, !!game.min));
+  $('create').onclick = () => connect(name => net.createRoom(uid, name, game.id, moi()?.avatar));
+  const join = code => connect(name => net.joinRoom(code, uid, name, game.id, game.players, !!game.min, moi()?.avatar));
   $('join').onclick = () => { const code = $('code').value.trim().toUpperCase(); if (!/^[A-Z0-9]{5}$/.test(code)) return friendMsg('Le code fait 5 caractères.'); join(code); };
   $('code').onkeydown = e => { if (e.key === 'Enter') $('join').click(); };
   if (game.min) {
@@ -225,6 +242,7 @@ export function start(g) {
     import('./triche.js').then(async t => { if (await t.allowed()) { enter(spy); t.panel(); } else location.replace('../'); }); return;
   }
   const invited = () => { if (game.solo) return ''; const c = location.hash.slice(1).toUpperCase(); return /^[A-Z0-9]{5}$/.test(c) ? c : ''; };
+  setTimeout(vider, 2500); // victoires gagnées hors connexion
   if (invited()) friendScreen(invited());
   else { show('home'); if (game.store.get('room') && net.configured()) resume(); }
   addEventListener('hashchange', () => { if (invited() && !room) friendScreen(invited()); });

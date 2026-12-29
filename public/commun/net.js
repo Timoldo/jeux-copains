@@ -16,16 +16,19 @@ async function open() {
   if (local) fb.connectDatabaseEmulator(db, local[1], +local[2]);
 }
 const limit = (p, ms = 12000) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('timeout')), ms))]);
+// pour les comptes (compte.js) : la même connexion que les parties
+export async function base() { await open(); return { fb, db, limit }; }
 // jamais tout en chiffres : Firebase classerait ce salon à part, hors de la liste du tricheur
 const newCode = () => { for (;;) { const c = Array.from(crypto.getRandomValues(new Uint32Array(5)), n => LETTERS[n % LETTERS.length]).join(''); if (/[A-Z]/.test(c)) return c; } };
 
-export async function createRoom(id, name, game) {
+// a : avatar du compte, facultatif. S'il est refusé (anciennes règles Firebase), on joue sans.
+export async function createRoom(id, name, game, a) {
   await open();
   for (let t = 0; ; t++) {
     const code = newCode();
     try {
       await limit(fb.set(fb.ref(db, 'rooms/' + code), {
-        createdAt: fb.serverTimestamp(), starter: Math.random() < 0.5 ? 0 : 1, players: { 0: { id, name } },
+        createdAt: fb.serverTimestamp(), starter: Math.random() < 0.5 ? 0 : 1, players: { 0: { id, name, ...(a && !t && { a }) } },
         ...(game !== FIRST && { game }),
       }));
       return { code, me: 0 };
@@ -42,7 +45,7 @@ export async function gameOf(code) {
 
 // Renvoie { code, me } ou lève 'absent', 'autre' (code d'un autre jeu), 'complet' ou 'commence'.
 // open : jeu à nombre de joueurs variable ; plus personne n'entre une fois la partie lancée.
-export async function joinRoom(code, id, name, game, seats = 2, open_ = false) {
+export async function joinRoom(code, id, name, game, seats = 2, open_ = false, a = null) {
   await open();
   const room = (await limit(fb.get(fb.ref(db, 'rooms/' + code)))).val();
   if (!room) throw new Error('absent');
@@ -52,8 +55,10 @@ export async function joinRoom(code, id, name, game, seats = 2, open_ = false) {
   if (open_ && room.rounds?.[0]?.setup?.[0]) throw new Error('commence');
   for (let me = 1; me < seats; me++) {
     if (p[me]) continue;
-    try { await limit(fb.set(fb.ref(db, `rooms/${code}/players/${me}`), { id, name })); return { code, me }; }
-    catch (e) { if (e.message === 'timeout') throw e; } // place prise entre-temps : la suivante
+    for (const who of a ? [{ id, name, a }, { id, name }] : [{ id, name }]) {
+      try { await limit(fb.set(fb.ref(db, `rooms/${code}/players/${me}`), who)); return { code, me }; }
+      catch (e) { if (e.message === 'timeout') throw e; } // place prise entre-temps : la suivante
+    }
   }
   throw new Error('complet');
 }

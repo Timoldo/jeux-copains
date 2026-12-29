@@ -1,7 +1,7 @@
 import rules from './aide.js';
 import { MIN, MAX, SIDES, replay, matched, botMove } from './regles.js';
 import * as fx from '../commun/fx.js';
-import { $, wait, makeStore, show, sheet, say, room, spy, nameOf, goHome, leaveRoom, rematch, start } from '../commun/coque.js';
+import { $, wait, makeStore, show, sheet, say, room, spy, nameOf, goHome, leaveRoom, rematch, resultat, start } from '../commun/coque.js';
 
 const store = makeStore('dekal-');
 const TINT = ['', '#8be0c8', '#ffd84a', '#ff9a4d', '#7cc4ff', '#ff8fb3', '#b9a2ff', '#a5dd55', '#ff6f61', '#4fb6c9', '#e8e2d0'];
@@ -100,7 +100,7 @@ function tick() {
 async function finish() {
   if (G.ended) return; G.ended = true; const run = epoch, st = G.st, top = st.order.filter(p => st.rank[p] === 1), won = st.rank[G.me] === 1, title = top.length > 1 ? won ? 'Égalité' : 'Égalité en tête' : won ? 'Victoire !' : `${name(top[0])} gagne`;
   if (G.bot) store.set('bot', null);
-  say(title); fx.play(won ? 'win' : 'lose'); await wait(2400); if (run !== epoch) return;
+  resultat(won && top.length > 1 ? null : won); say(title); fx.play(won ? 'win' : 'lose'); await wait(2400); if (run !== epoch) return;
   const hard = G.hard;
   sheet(title, st.order.map(p => `${st.rank[p]}. ${p === G.me ? 'Toi' : name(p)} : ${st.scores[p].points} point${st.scores[p].points > 1 ? 's' : ''}`).join('\n'), G.bot ? [['Rejouer', () => newBot(hard), 1], ['Menu', goHome]] : [['Revanche', rematch, 1], ['Menu', leaveRoom]]);
 }

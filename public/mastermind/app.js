@@ -1,7 +1,7 @@
 import rules from './aide.js';
 import { TRIES, SIZE, COLORS, valid, replay, randomCode, botMove } from './regles.js';
 import * as fx from '../commun/fx.js';
-import { $, wait, makeStore, show, sheet, say, room, foeName, goHome, leaveRoom, rematch, start } from '../commun/coque.js';
+import { $, wait, makeStore, show, sheet, say, room, foeName, goHome, leaveRoom, rematch, resultat, start } from '../commun/coque.js';
 
 const store = makeStore('mastermind-');
 // Partie en cours : { me, starter, moves, secrets, name, bot?, hard?, shown, draft = essai en préparation, ended }
@@ -89,7 +89,7 @@ async function finish(st) {
   if (G.ended) return;
   G.ended = true; draw(); const run = epoch, won = st.winner === G.me, tie = st.winner === null, title = tie ? 'Égalité' : won ? 'Victoire !' : `${G.name} gagne`;
   if (G.bot) store.set('bot', null);
-  say(title); if (!tie) fx.play(won ? 'win' : 'lose');
+  resultat(tie ? null : won); say(title); if (!tie) fx.play(won ? 'win' : 'lose');
   await wait(1300); if (run !== epoch) return;
   const hard = G.hard, n = st.tries[G.me].length, code = [...G.secrets[1 - G.me]].map(c => TINTS[c][2]).join(', ');
   sheet(title, st.found[G.me] ? `Tu as percé le code en ${n} essai${n > 1 ? 's' : ''}${tie ? `, ${G.name} aussi` : ''}.` : `Le code était : ${code}.`, G.bot ? [['Rejouer', () => newBot(hard), 1], ['Menu', goHome]] : [['Revanche', rematch, 1], ['Menu', leaveRoom]]);

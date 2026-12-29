@@ -3,7 +3,7 @@ import { W, H, PIECES, SLOTS, COLORS, label, names, entry, grid, shoot, check, e
 import { U, LIGHT, crystal } from './cristaux.js';
 import { botMove } from './ordi.js';
 import * as fx from '../commun/fx.js';
-import { $, wait, makeStore, show, sheet, say, room, foeName, goHome, leaveRoom, rematch, start } from '../commun/coque.js';
+import { $, wait, makeStore, show, sheet, say, room, foeName, goHome, leaveRoom, rematch, resultat, start } from '../commun/coque.js';
 
 const store = makeStore('laser-');
 // Partie en cours : { me, starter, moves, secrets, name, bot?, hard?, shown, plan = cristaux à placer (sa mine, puis sa carte), view, sel, ended }
@@ -178,7 +178,7 @@ async function finish(st) {
   if (G.ended) return;
   G.ended = true; G.view = 'foe'; G.sel = null; draw(); const run = epoch, won = st.winner === G.me, title = won ? 'Victoire !' : `${G.name} gagne`, l = st.last;
   if (G.bot) store.set('bot', null); store.set('plan', null);
-  say(title); fx.play(won ? 'win' : 'lose');
+  resultat(won); say(title); fx.play(won ? 'win' : 'lose');
   await wait(2600); if (run !== epoch) return;
   const hard = G.hard, n = st.shots[G.me].length;
   sheet(title, l.p === G.me ? won ? `Tout est juste, en ${n} tirs.` : 'Ta solution avait une erreur.' : won ? `${G.name} s’est trompé en annonçant.` : `${G.name} a trouvé tes cristaux en ${st.shots[1 - G.me].length} tirs.`, G.bot ? [['Rejouer', () => newBot(hard), 1], ['Menu', goHome]] : [['Revanche', rematch, 1], ['Menu', leaveRoom]]);

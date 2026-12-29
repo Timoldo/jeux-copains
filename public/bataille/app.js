@@ -2,7 +2,7 @@ import rules from './aide.js';
 import { N, SHIPS, randomFleet, encode, decode, canPlace, cellsOf, replay, botShot } from './engine.js';
 import { shipSvg } from './ships.js';
 import * as fx from '../commun/fx.js';
-import { $, wait, makeStore, show, sheet, closeSheet, say, room, foeName as friendName, goHome, leaveRoom, rematch, start } from '../commun/coque.js';
+import { $, wait, makeStore, show, sheet, closeSheet, say, room, foeName as friendName, goHome, leaveRoom, rematch, resultat, start } from '../commun/coque.js';
 
 const store = makeStore('bn-');
 // Partie en cours. G.fleets/shots = vérité ; `shown` = nombre de tirs déjà animés.
@@ -168,7 +168,7 @@ async function finish(st) {
   if (G.ended) return;
   G.ended = true; const won = st.winner === G.me, mine = epoch, foe = 1 - G.me;
   if (G.bot) store.set('bot', null);
-  $('foe').classList.remove('idle'); say(won ? 'Victoire !' : 'Défaite'); fx.play(won ? 'win' : 'lose');
+  resultat(won); $('foe').classList.remove('idle'); say(won ? 'Victoire !' : 'Défaite'); fx.play(won ? 'win' : 'lose');
   if (!won) G.fleets[foe].forEach((s, i) => { if (!st.sunk[foe].includes(i)) $('foe').append(shipEl(i, s, 'ghost')); });
   await wait(won ? 900 : 1900); if (mine !== epoch) return;
   const shots = st.events.filter(e => e.p === G.me), hits = shots.filter(e => e.hit).length, level = G.bot;

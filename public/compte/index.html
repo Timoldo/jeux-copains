@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Mon compte</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f6b52e">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../icons/180.png">
+<link rel="icon" href="../icons/192.png">
+<link rel="stylesheet" href="../menu.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <a id="back" href="../"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Tous les jeux</a>
+  <p id="info" role="status" hidden></p>
+
+  <div id="out" hidden>
+    <h1>Mon compte</h1>
+    <p>Un compte garde ton avatar, tes victoires et tes jeux préférés, sur tous tes téléphones. Il n'est jamais obligatoire pour jouer.</p>
+    <div id="tabs"><button data-tab="new" aria-pressed="true">Créer un compte</button><button data-tab="old" aria-pressed="false">Se connecter</button></div>
+    <form id="login" novalidate>
+      <label for="id">Identifiant</label>
+      <input id="id" name="username" maxlength="20" autocomplete="username" autocapitalize="none" spellcheck="false" aria-describedby="idHelp">
+      <small id="idHelp" class="new">Pour te connecter&nbsp;: 3 à 20 lettres ou chiffres, sans espace.</small>
+      <label for="mdp">Mot de passe</label>
+      <input id="mdp" name="password" type="password" maxlength="100" autocomplete="new-password" aria-describedby="mdpHelp">
+      <small id="mdpHelp" class="new">8 caractères au moins.</small>
+      <label class="check"><input type="checkbox" id="see">Voir le mot de passe</label>
+      <label for="pseudo" class="new">Pseudo affiché en partie</label>
+      <input id="pseudo" class="new" maxlength="14" autocomplete="nickname">
+      <div class="note new"><strong>Note bien ton mot de passe.</strong> Personne ne peut te le redonner&nbsp;: si tu l'oublies, le compte est perdu. Choisis-en un qui ne sert nulle part ailleurs.</div>
+      <p class="msg" role="alert"></p>
+      <button id="go">Créer mon compte</button>
+    </form>
+  </div>
+
+  <div id="in" hidden>
+    <section id="card">
+      <button id="face" aria-label="Changer d'avatar"></button>
+      <div><h1 id="who"></h1><p id="ident"></p><button id="change" class="light">Changer d'avatar</button></div>
+    </section>
+    <section id="picker" hidden>
+      <h2>Ton avatar</h2>
+      <div id="colors" role="group" aria-label="Couleur du fond"></div>
+      <div id="faces" role="group" aria-label="Personnage"></div>
+      <p class="msg" role="alert"></p>
+      <button id="keep">Garder cet avatar</button>
+    </section>
+    <section>
+      <h2>Mes victoires</h2>
+      <dl id="totals"></dl>
+      <ul id="stats"></ul>
+    </section>
+    <section>
+      <h2>Mes jeux préférés</h2>
+      <p>Touche un jeu pour le mettre en premier dans le menu.</p>
+      <div id="favs"></div>
+    </section>
+    <section>
+      <h2>Mes infos</h2>
+      <form id="infos" novalidate>
+        <label for="jeu">Pseudo affiché en partie</label>
+        <input id="jeu" maxlength="14" autocomplete="nickname">
+        <label for="prenom">Prénom (facultatif)</label>
+        <input id="prenom" maxlength="40" autocomplete="given-name">
+        <label for="nom">Nom (facultatif)</label>
+        <input id="nom" maxlength="40" autocomplete="family-name">
+        <small>Ton prénom et ton nom ne sont jamais montrés aux autres joueurs. Seule la personne qui gère le site pourrait les lire.</small>
+        <p class="msg" role="alert"></p>
+        <button>Enregistrer</button>
+      </form>
+    </section>
+    <section>
+      <h2>Mon accès</h2>
+      <button id="leave" class="light">Me déconnecter</button>
+      <details><summary>Changer le mot de passe</summary>
+        <form id="pass" novalidate>
+          <input name="username" autocomplete="username" hidden>
+          <label for="old">Mot de passe actuel</label>
+          <input id="old" type="password" maxlength="100" autocomplete="current-password">
+          <label for="new1">Nouveau mot de passe (8 caractères au moins)</label>
+          <input id="new1" type="password" maxlength="100" autocomplete="new-password">
+          <label for="new2">Encore une fois le nouveau</label>
+          <input id="new2" type="password" maxlength="100" autocomplete="new-password">
+          <p class="msg" role="alert"></p>
+          <button>Changer</button>
+        </form>
+      </details>
+      <details><summary>Supprimer mon compte</summary>
+        <form id="erase" novalidate>
+          <p>Ton profil, tes victoires et tes jeux préférés seront effacés pour toujours.</p>
+          <label for="last">Ton mot de passe, pour confirmer</label>
+          <input id="last" type="password" maxlength="100" autocomplete="current-password">
+          <p class="msg" role="alert"></p>
+          <button class="risk">Supprimer mon compte</button>
+        </form>
+      </details>
+    </section>
+  </div>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>
