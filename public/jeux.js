@@ -16,4 +16,5 @@ export const JEUX = [
   { id: "spider", title: "Spider", text: "Dix colonnes, huit suites à finir. En 1, 2 ou 4 couleurs.", prefix: "spider-", solo: true },
   { id: "freecell", title: "FreeCell", text: "Tout est visible : c'est la réflexion qui compte.", prefix: "freecell-", solo: true },
   { id: "pendu", title: "Pendu", text: "Devine le mot lettre par lettre, avant que le bonhomme soit dessiné.", prefix: "pendu-" },
+  { id: "imposteur", title: "L'imposteur", text: "Tout le monde a le même mot, sauf un. Démasque-le sans te trahir.", prefix: "imposteur-" },
 ];
