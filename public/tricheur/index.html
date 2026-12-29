@@ -15,6 +15,8 @@ section{display:grid;gap:12px}article{background:#322f3d;border-radius:18px;padd
 article h3{margin:0;font-size:20px;font-weight:800}article p{color:#c9c4d8;font-weight:600;font-size:15px}
 article div{display:grid;gap:8px}button{height:auto;min-height:48px;background:#ffd21f;color:#1d1b22;text-align:left;padding:6px 16px;overflow-wrap:anywhere}
 button i{display:inline-block;width:10px;height:10px;border-radius:50%;background:#777;margin-right:10px}button i.on{background:#1fa34a}
+h3 small{display:inline-block;vertical-align:middle;margin-left:4px;padding:1px 10px;border-radius:12px;background:#4a4659;font-size:14px;font-weight:700}
+#archBtn{display:flex;align-items:center;justify-content:space-between;background:#322f3d;color:#fff;scroll-margin-top:12px}#archBtn svg{width:24px;fill:none;stroke:#ffd21f;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}#archBtn[aria-expanded=true] svg{transform:rotate(180deg)}
 footer{display:flex;gap:10px;flex-wrap:wrap}footer button{background:#4a4659;color:#fff}:focus-visible{outline-color:#fff}
 </style>
 </head>
@@ -25,6 +27,8 @@ footer{display:flex;gap:10px;flex-wrap:wrap}footer button{background:#4a4659;col
   <section id="live"></section>
   <h2 id="oldTitle" hidden>Personne en ligne</h2>
   <section id="old"></section>
+  <button id="archBtn" aria-expanded="false" aria-controls="arch" hidden><span id="archName"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button>
+  <section id="arch" hidden></section>
   <footer><button id="again">Actualiser</button><button id="menu">Menu des jeux</button><button id="out">Oublier le mot de passe</button></footer>
 </main>
 <script type="module" src="app.js"></script>
