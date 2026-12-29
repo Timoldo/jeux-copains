@@ -43,3 +43,5 @@ hr{width:100%;border:0;border-top:2px dashed #fff3d640;margin:14px 0}
 #sheetBtns{display:grid;gap:14px}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .back{color:inherit;font-weight:650;padding:10px;justify-self:center;text-underline-offset:4px}
+#lobbyList{list-style:none;display:flex;flex-wrap:wrap;justify-content:center;gap:8px}#lobbyList li{background:var(--deep);padding:6px 14px;border-radius:20px;font-weight:650}
+#status::first-letter,#sheetTitle::first-letter{text-transform:uppercase}

@@ -1,0 +1,24 @@
+/* Couleurs du jeu : fond, boutons, texte clair, accent, texte foncé */
+:root{--sea:#17382b;--deep:#2b5a46;--foam:#f7f0dc;--red:#c8641c;--ink:#14271f}
+.btn{box-shadow:0 4px 0 #0c2219}.btn.main{box-shadow:0 4px 0 #84400f}
+#home{justify-content:flex-end;padding-inline:0;padding-top:0}
+.scene{flex:1;min-height:170px;width:100%;object-fit:cover;margin-bottom:18px}
+#game{overflow:hidden;overflow:clip;padding-inline:0}#bar{width:100%;padding-inline:6px}
+#status{min-height:30px}
+#scores{display:flex;gap:12px;margin-top:auto;padding:8px 12px 0;width:100%;max-width:460px}
+#scores div{flex:1;display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:14px;background:#0c2219;font-weight:650;transition:background .2s,box-shadow .2s}
+#scores div.on{background:var(--deep);box-shadow:inset 0 0 0 3px var(--foam)}
+#scores span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#scores b{font:400 28px/1 Stencil,Impact,sans-serif}
+#scores i{flex:none;width:28px;height:28px}
+#board{display:grid;grid-template-columns:repeat(8,1fr);gap:2px;width:min(100vw - 8px,100dvh - 215px,560px);aspect-ratio:1;margin-block:4px auto;padding:6px;border-radius:12px;background:#0a1d15;box-shadow:0 0 0 2px #7a4a22,0 8px 0 #0a1a13}
+#board button{border:0;padding:0;border-radius:3px;background:radial-gradient(circle at 40% 30%,#2f9a63,#217a4c);position:relative;cursor:pointer;perspective:300px}
+#board button.last::after{content:"";position:absolute;inset:0;border-radius:3px;box-shadow:inset 0 0 0 3px #ffd66b}
+#board button.can::before{content:"";position:absolute;inset:36%;border-radius:50%;background:#0a1d1590}
+#board button:active.can{background:#4db77e}
+.disc{position:absolute;inset:8%;transform-style:preserve-3d;transition:transform .42s cubic-bezier(.4,0,.3,1)}
+.disc::before,.disc::after,#scores i{content:"";border-radius:50%}
+.disc::before,.disc::after{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.disc::before,#scores i.d0{background:radial-gradient(circle at 35% 28%,#5c6470,#22262d 45%,#0b0d10);box-shadow:0 3px 0 #000a}
+.disc::after,#scores i.d1{background:radial-gradient(circle at 35% 28%,#fff,#f3ecd9 50%,#cfc3a4);box-shadow:0 3px 0 #0007}
+.disc::after{transform:rotateY(180deg)}.disc.d1{transform:rotateY(180deg)}
+.disc.new{animation:put .22s ease-out}@keyframes put{from{opacity:0;scale:1.500}}

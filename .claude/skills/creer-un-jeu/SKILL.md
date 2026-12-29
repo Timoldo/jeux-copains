@@ -38,9 +38,9 @@ Exemple plus riche (placement caché, glisser-déposer, effets) : `public/batail
 
 ## 4. Ce que fournit `public/commun/`
 `coque.js` gère pseudo, création de salon, code et invitation, présence, messages, revanche, reprise, son et bouton retour. Ne les réécris pas.
-- `start({ id, title, store, players, onRound, resumeBot, onHome })` : à appeler une fois, à la fin. `players` = nombre exact de joueurs (2 par défaut, 8 au plus) ; au-delà de 2, utilise `nameOf(place)` au lieu de `foeName()` et teste avec autant de téléphones, car aucun jeu ne l'a encore fait.
+- `start({ id, title, store, players, onRound, resumeBot, onHome })` : à appeler une fois, à la fin. `players` = nombre exact de joueurs (2 par défaut, 8 au plus). Pour un nombre variable, ajoute `min` : `players` devient le maximum, le créateur lance la partie depuis le salon d'attente, et `onRound` reçoit le vrai nombre dans `players` (il occupe `setup[0]` de la manche 0). Au-delà de 2, utilise `nameOf(place)` au lieu de `foeName()`. Exemple : `public/dessin/`, où plusieurs joueurs écrivent en même temps (file d'envoi avec nouvel essai) et où un chrono survit au départ d'un joueur.
 - `onRound({ first, round, me, starter, moves, setup })` : appelé à chaque changement. `first` = début de manche ou retour dans la partie. Il peut être rappelé sans nouveau coup (présence, message).
-- `room.link.move(round, index, texte)` : coup, texte de 200 caractères au plus, `index` = nombre de coups déjà joués. `room.link.setup(round, texte)` : préparation par joueur, 2000 au plus, écrite une seule fois.
+- `room.link.move(round, index, texte)` : coup, texte de 200 caractères au plus, `index` = nombre de coups déjà joués. `room.link.setup(round, texte)` : préparation par joueur, 2000 au plus, écrite une seule fois. `move` renvoie une promesse : `false` si le serveur a refusé.
 - `show`, `say`, `bubble`, `sheet`, `goHome`, `leaveRoom`, `rematch`, `foeName`, `makeStore`, `wait`.
 - `fx.js` : `play('tap'|'turn'|'hit'|'splash'|'sunk'|'fire'|'win'|'lose')`, `boom`, `splash`, `shoot`. Ajoute des sons dans `SOUNDS`.
 - La page doit garder les identifiants `home`, `game`, `bar`, `status`, `resume`, `goFriend`.

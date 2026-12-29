@@ -16,6 +16,7 @@ export async function open() {
 export const close = () => browser.close();
 export const read = async p => (await fetch(`${DB}/${p}.json${NS}`, { headers: own })).json();
 // requête sans aucun droit, comme un inconnu : renvoie le statut HTTP
+export const put = async (p, v) => assert.equal(await anon(p, v), 200);
 export const anon = async (p, v, m = 'PUT') => (await fetch(`${DB}/${p}.json${NS}`, { method: m, body: v === undefined ? undefined : JSON.stringify(v) })).status;
 export async function phone(name, dev = 'iPhone 13') {
   const { defaultBrowserType, ...o } = devices[dev];
@@ -34,3 +35,24 @@ export async function pair(A, B, id) {
   for (const p of [A, B]) await p.waitForSelector('#game:not([hidden])');
   return code;
 }
+// joue une manche à deux : play(place, coup) touche l'écran, choose(état) choisit le coup, state(manche, qui commence) relit les règles
+export async function manche(P, code, r, { state, choose, play, name }) {
+  for (;;) {
+    const d = await read('rooms/' + code), R = d.rounds?.[r] || {}, moves = Object.values(R.moves || {}), st = state((d.starter + r) % 2, moves, R.setup || []), n = moves.length;
+    if (st.over) return st;
+    const v = choose(st, st.turn);
+    if (r === 0 && n === 1) await play(P[1 - st.turn], v).catch(() => {}); // hors tour : sans effet
+    if (r === 0 && n === 2) { await P[1].reload(); await P[1].waitForSelector('#game:not([hidden])'); }
+    if (r === 0 && n === 5) for (const p of P) await pic(p, `${name}-jeu${P.indexOf(p)}`);
+    await until(async () => { await play(P[st.turn], v).catch(() => {}); await new Promise(ok => setTimeout(ok, 60)); return Object.keys((await read(`rooms/${code}/rounds/${r}/moves`)) || {}).length > n; });
+  }
+}
+// fin de manche : titres justes, puis revanche acceptée par les deux
+export async function fin(P, st, code, name) {
+  for (const p of P) await p.waitForSelector('#shade:not([hidden])');
+  if (st.winner !== null) assert.equal(await P[st.winner].textContent('#sheetTitle'), 'Victoire !');
+  await pic(P[1], name + '-fin');
+  for (const p of P) await p.click('#sheetBtns >> text=Revanche');
+  await until(async () => { const w = await read(`rooms/${code}/want`); return w?.[0] === 1 && w?.[1] === 1; });
+}
+export const tour = p => p.waitForFunction(() => !document.getElementById('shade').hidden || /^(À toi|Dernière)|rejoue/.test(document.getElementById('status').textContent), null, { timeout: 30000 });

@@ -28,9 +28,11 @@ document.body.insertAdjacentHTML('beforeend', `
     <p id="friendMsg" role="alert"></p>
   </div>
   <div class="form" id="lobby" hidden>
-    <p>Envoie ce code à ton ami :</p>
+    <p id="lobbyText">Envoie ce code à ton ami :</p>
     <output id="roomCode"></output>
     <button id="share" class="btn main">Envoyer l'invitation</button>
+    <ul id="lobbyList" hidden></ul>
+    <button id="launch" class="btn main" hidden></button>
     <p id="lobbyMsg" class="wait">En attente de ton ami…</p>
   </div>
 </main>
@@ -84,7 +86,7 @@ async function connect(action) {
   catch (e) {
     console.warn(e);
     if (e.message === 'absent') game.store.set('room', null);
-    friendMsg({ absent: 'Aucune partie avec ce code. Vérifie-le avec ton ami.', complet: 'Cette partie est déjà complète.', autre: 'Ce code est pour un autre jeu. Entre-le dans le menu « Tous les jeux ».' }[e.message] || 'Connexion impossible. Vérifie ton réseau et réessaie.');
+    friendMsg({ absent: 'Aucune partie avec ce code. Vérifie-le avec ton ami.', commence: 'Cette partie a déjà commencé. Demande une nouvelle invitation.', complet: 'Cette partie est déjà complète.', autre: 'Ce code est pour un autre jeu. Entre-le dans le menu « Tous les jeux ».' }[e.message] || 'Connexion impossible. Vérifie ton réseau et réessaie.');
   }
   $('create').disabled = $('join').disabled = false;
 }
@@ -96,7 +98,22 @@ function enter(r) {
   // le premier état peut arriver pendant watch() : on le traite une fois link prêt
   mine.link = net.watch(r, d => queueMicrotask(() => { if (room === mine) onRoom(d); }), on => { mine.online = on; if (room === mine) banner(); });
 }
-const others = () => Object.keys(Array.from({ length: game.players })).map(Number).filter(i => i !== room.me);
+// Jeu à nombre variable (game.min) : le créateur lance la partie en écrivant le nombre de joueurs
+// dans sa préparation de la manche 0 ; ce nombre vaut pour toutes les revanches. 0 = pas encore lancée.
+const seats = () => {
+  if (!game.min) return game.players;
+  const n = +room.data?.rounds?.[0]?.setup?.[0];
+  return Number.isInteger(n) && n >= game.min && n <= game.players && Array.from({ length: n }).every((_, i) => room.data.players[i]) ? n : 0;
+};
+const others = () => Array.from({ length: seats() }, (_, i) => i).filter(i => i !== room.me);
+const lobby = () => { if (room.view !== 'lobby') { room.view = 'lobby'; $('friendForm').hidden = true; $('lobby').hidden = false; $('roomCode').textContent = room.code; show('friend'); } };
+function waitingRoom(d) {
+  lobby();
+  const here = Object.keys(d.players).map(Number).filter(i => d.presence?.[i] !== 'left'), ok = here.length >= game.min;
+  $('lobbyList').replaceChildren(...here.map(i => Object.assign(document.createElement('li'), { textContent: d.players[i].name + (i === room.me ? ' (toi)' : '') })));
+  $('launch').hidden = room.me !== 0; $('launch').disabled = !ok; $('launch').textContent = ok ? `Commencer à ${here.length}` : 'Commencer';
+  $('lobbyMsg').textContent = !ok ? 'En attente de tes amis…' : room.me ? `${nameOf(0)} va lancer la partie…` : here.length < game.players ? 'D’autres amis peuvent encore entrer.' : 'Tout le monde est là !';
+}
 function banner() {
   const say = i => ({ left: `${nameOf(i)} a quitté la partie`, off: `${nameOf(i)} est hors ligne` })[room.data?.presence?.[i]];
   const t = !room ? '' : !room.online ? 'Reconnexion…' : others().map(say).find(Boolean) || '';
@@ -106,11 +123,11 @@ function banner() {
 function onRoom(d) {
   if (!d?.players?.[0]) { if (d === null) leaveRoom(); return; }
   room.data = d;
-  if (others().some(i => !d.players[i])) {
-    if (room.view !== 'lobby') { room.view = 'lobby'; $('friendForm').hidden = true; $('lobby').hidden = false; $('roomCode').textContent = room.code; show('friend'); }
-    return;
-  }
-  banner(); $('versus').textContent = 'Contre ' + others().map(nameOf).join(', ');
+  const n = seats();
+  if (!n) return waitingRoom(d);
+  if (room.me >= n) { const code = room.code; leaveRoom(); friendScreen(code); return friendMsg('Cette partie a commencé juste avant ton arrivée.'); }
+  if (others().some(i => !d.players[i])) return lobby();
+  banner(); $('versus').textContent = n > 2 ? `Partie à ${n}` : 'Contre ' + others().map(nameOf).join(', ');
   const said = {};
   for (const i of others()) {
     const line = d.say?.[i]; said[i] = line?.n || 0;
@@ -124,7 +141,7 @@ function onRoom(d) {
   for (let i = 0; R.moves?.[i]; i++) moves.push(R.moves[i]);
   // `first` : premier passage pour cette manche (ou retour dans la partie)
   const first = room.view !== 'round' ; room.view = 'round';
-  game.onRound({ first, round: want, me: room.me, starter: (d.starter + want) % game.players, moves, setup: R.setup || {}, raw: R });
+  game.onRound({ first, round: want, me: room.me, players: n, starter: (d.starter + want) % n, moves, setup: R.setup || {}, raw: R });
 }
 
 /* ---------- démarrage ---------- */
@@ -132,9 +149,13 @@ let sayN = Date.now();
 export function start(g) {
   game = { players: 2, onHome() {}, ...g };
   $('create').onclick = () => connect(name => net.createRoom(uid, name, game.id));
-  const join = code => connect(name => net.joinRoom(code, uid, name, game.id, game.players));
+  const join = code => connect(name => net.joinRoom(code, uid, name, game.id, game.players, !!game.min));
   $('join').onclick = () => { const code = $('code').value.trim().toUpperCase(); if (!/^[A-Z0-9]{5}$/.test(code)) return friendMsg('Le code fait 5 caractères.'); join(code); };
   $('code').onkeydown = e => { if (e.key === 'Enter') $('join').click(); };
+  if (game.min) {
+    $('friend').querySelector('h2').textContent = 'Jouer avec des amis'; $('lobbyText').textContent = 'Envoie ce code à tes amis :'; $('lobbyList').hidden = false;
+    $('launch').onclick = () => { $('launch').disabled = true; room?.link.setup(0, String(Object.keys(room.data.players).length)); };
+  }
   $('friendBack').onclick = () => room ? leaveRoom() : goHome();
   $('goFriend').onclick = () => friendScreen();
   $('talk').onclick = () => sheet('Dis quelque chose', '', [...PHRASES.map((t, i) => [t, () => room?.link.say(i, ++sayN)]), ['Fermer', null, 1]]);
@@ -145,7 +166,7 @@ export function start(g) {
   };
   $('quit').onclick = () => {
     if (!room) return goHome(); // la partie contre l'ordinateur est gardée
-    sheet('Quitter la partie ?', 'Ton ami sera prévenu.', [['Continuer à jouer', null, 1], ['Quitter', leaveRoom]]);
+    sheet('Quitter la partie ?', game.min ? 'Tes amis seront prévenus.' : 'Ton ami sera prévenu.', [['Continuer à jouer', null, 1], ['Quitter', leaveRoom]]);
   };
   const resume = () => {
     const r = game.store.get('room'), b = game.store.get('bot');

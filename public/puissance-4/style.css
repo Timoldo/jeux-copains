@@ -1,0 +1,19 @@
+/* Couleurs du jeu : fond, boutons, texte clair, accent, texte foncé */
+:root{--sea:#2a2350;--deep:#443a7d;--foam:#fff1dc;--red:#e23f3f;--ink:#1e1940}
+.btn{box-shadow:0 4px 0 #17123a}.btn.main{box-shadow:0 4px 0 #9c2230}
+#home{justify-content:flex-end;padding-inline:0;padding-top:0}
+.scene{flex:1;min-height:170px;width:100%;object-fit:cover;margin-bottom:18px}
+#game{overflow:hidden;overflow:clip}
+#status{margin-top:auto}
+#board{--w:min(100vw - 24px,(100dvh - 210px)*7/7.200,520px);--u:calc(var(--w)/7.300);position:relative;width:var(--w);height:calc(var(--u)*7.500);margin-block:4px auto;margin-inline:-8px;touch-action:none}
+#board>svg{position:absolute;left:0;bottom:0;width:100%;height:calc(var(--u)*6.500);overflow:visible;pointer-events:none}
+#board>.back{z-index:0}#discs{position:absolute;left:calc(var(--u)*.15);top:calc(var(--u)*1.100);z-index:1}#board>.front{z-index:2}
+#discs svg{position:absolute;width:var(--u);height:var(--u);overflow:visible}
+#ghost{opacity:.75;transition:transform .1s ease-out}
+#cols{position:absolute;inset:0 calc(var(--u)*.15);display:grid;grid-template-columns:repeat(7,1fr);z-index:3}
+#cols button{border:0;background:none;border-radius:12px;cursor:pointer;touch-action:none}
+#cols button.aim{background:linear-gradient(#ffffff26,#ffffff10)}
+#discs .new{animation:fall var(--t) cubic-bezier(.5,0,.9,.6),bump .2s var(--t) ease-out}
+@keyframes fall{from{transform:translateY(var(--from))}}@keyframes bump{40%{transform:translateY(-9%)}}
+#discs.end svg:not(.won){opacity:.35}#discs svg{transition:opacity .3s}
+#discs .won{animation:glow .6s ease-in-out infinite alternate}@keyframes glow{to{transform:scale(.88)}}

@@ -39,14 +39,16 @@ export async function gameOf(code) {
   return room && (room.game || FIRST);
 }
 
-// Renvoie { code, me } ou lève 'absent', 'autre' (code d'un autre jeu) ou 'complet'.
-export async function joinRoom(code, id, name, game, seats = 2) {
+// Renvoie { code, me } ou lève 'absent', 'autre' (code d'un autre jeu), 'complet' ou 'commence'.
+// open : jeu à nombre de joueurs variable ; plus personne n'entre une fois la partie lancée.
+export async function joinRoom(code, id, name, game, seats = 2, open_ = false) {
   await open();
   const room = (await limit(fb.get(fb.ref(db, 'rooms/' + code)))).val();
   if (!room) throw new Error('absent');
   if ((room.game || FIRST) !== game) throw new Error('autre');
   const p = room.players || {};
   for (let me = 0; me < seats; me++) if (p[me]?.id === id) return { code, me };
+  if (open_ && room.rounds?.[0]?.setup?.[0]) throw new Error('commence');
   for (let me = 1; me < seats; me++) {
     if (p[me]) continue;
     try { await limit(fb.set(fb.ref(db, `rooms/${code}/players/${me}`), { id, name })); return { code, me }; }
@@ -57,7 +59,8 @@ export async function joinRoom(code, id, name, game, seats = 2) {
 
 export function watch({ code, me }, onRoom, onLink) {
   const at = path => fb.ref(db, `rooms/${code}/${path}`);
-  const put = (path, v) => fb.set(at(path), v).catch(e => console.warn('Écriture refusée', path, e.message));
+  // renvoie true si le serveur a accepté, false s'il a refusé (reste en attente hors connexion)
+  const put = (path, v) => fb.set(at(path), v).then(() => true, e => { console.warn('Écriture refusée', path, e.message); return false; });
   const here = at('presence/' + me);
   const offs = [
     fb.onValue(fb.ref(db, 'rooms/' + code), s => onRoom(s.val())),
