@@ -17,6 +17,7 @@ Dépôt GitHub public, puis **Settings > Pages > Source : GitHub Actions**. Chaq
 ## Bon à savoir
 - La position des flottes est dans la base : un joueur qui fouille avec des outils de développeur pourrait la lire. C'est le prix d'un tir instantané, même si l'autre est hors ligne.
 - Accès tricheur : taper le mot de passe dans la case « code » du menu. C'est Firebase qui le vérifie.
+- Comptes (facultatifs) : ils marchent dès que la dernière version de `database.rules.json` est publiée ; avant, la page « Mon compte » dit qu'ils ne sont pas activés et le reste du site ne change pas. Aucun e-mail, donc aucun mot de passe oublié ne peut être rendu. Dans la console Firebase, tu peux voir les profils (dont prénom et nom) mais pas les mots de passe : ne partage pas cet accès. Pour effacer un compte à la main, supprime `cles/<identifiant>` et `comptes/<identifiant>`. Les victoires sont déclarées par les téléphones, donc un bricoleur peut gonfler les siennes.
 - Les parties ne sont pas effacées automatiquement (quelques Ko chacune).
 
 ## Ajouter un jeu
@@ -24,6 +25,7 @@ Dans Claude Code, ouvre ce dépôt et demande « crée un jeu de … » : le ski
 
 - `public/jeux.js` : catalogue du menu
 - `public/commun/` : salons, invitations, son, styles partagés
+- `public/compte/` : page du compte (`commun/compte.js` pour les données, `commun/avatars.js` pour les dessins)
 - `public/<jeu>/` : un dossier par jeu
 
 ## Développer

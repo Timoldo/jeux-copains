@@ -1,7 +1,7 @@
 import rules from './aide.js';
 import { W, H, replay, landing, botMove } from './regles.js';
 import * as fx from '../commun/fx.js';
-import { $, wait, makeStore, show, sheet, say, room, foeName, goHome, leaveRoom, rematch, start } from '../commun/coque.js';
+import { $, wait, makeStore, show, sheet, say, room, foeName, goHome, leaveRoom, rematch, resultat, start } from '../commun/coque.js';
 
 const store = makeStore('puissance-4-');
 // Partie en cours : { me, starter, moves, name, bot?, hard?, shown = coups déjà affichés, ended }
@@ -80,7 +80,7 @@ async function finish(st) {
   G.ended = true; const run = epoch, won = st.winner === G.me, draw = st.winner === null, title = draw ? 'Égalité' : won ? 'Victoire !' : `${G.name} gagne`;
   if (G.bot) store.set('bot', null);
   if (st.line) { $('discs').classList.add('end'); for (const s of $('discs').children) if (st.line.includes(+s.dataset.i)) s.classList.add('won'); }
-  say(title); if (!draw) fx.play(won ? 'win' : 'lose');
+  resultat(draw ? null : won); say(title); if (!draw) fx.play(won ? 'win' : 'lose');
   await wait(1500); if (run !== epoch) return;
   const hard = G.hard;
   sheet(title, `${st.played.length} jetons joués.`, G.bot ? [['Rejouer', () => newBot(hard), 1], ['Menu', goHome]] : [['Revanche', rematch, 1], ['Menu', leaveRoom]]);

@@ -1,7 +1,7 @@
 import rules from './aide.js';
 import { DRAW, MIN, MAX, choices, replay, pack, unpack } from './regles.js';
 import * as fx from '../commun/fx.js';
-import { $, makeStore, show, sheet, say, room, nameOf, spy, leaveRoom, rematch, start } from '../commun/coque.js';
+import { $, makeStore, show, sheet, say, room, nameOf, spy, leaveRoom, rematch, resultat, start } from '../commun/coque.js';
 
 const store = makeStore('dessin-');
 const COLORS = ['#1d1b22', '#e2342d', '#ffb81c', '#2f9e4f', '#2673dd', '#8a4a22', '#ef7fb0', '#fffdf8'], NAMES = ['Noir', 'Rouge', 'Jaune', 'Vert', 'Bleu', 'Marron', 'Rose', 'Gomme'], SIZES = [10, 22, 46];
@@ -169,7 +169,7 @@ function onRound({ first, round, me, players, starter, moves }) {
 function finish() {
   if (G.ended) return; G.ended = true;
   const s = G.st.scores, order = s.map((_, i) => i).sort((a, b) => s[b] - s[a]), top = s.filter(x => x === s[order[0]]).length > 1, won = s[G.me] === s[order[0]];
-  fx.play(won ? 'win' : 'lose'); cover('end', el('h2', 'Terminé !'));
+  resultat(won && top ? null : won); fx.play(won ? 'win' : 'lose'); cover('end', el('h2', 'Terminé !'));
   sheet(top ? won ? 'Égalité' : 'Égalité en tête' : won ? 'Victoire !' : `${nameOf(order[0])} gagne`, order.map(i => `${s.filter(x => x > s[i]).length + 1}. ${who(i)} : ${s[i]} points`).join('\n'), [['Revanche', rematch, 1], ['Menu', leaveRoom]]);
 }
 start({ rules, id: 'dessin', title: 'Dessine et devine', store, players: MAX, min: MIN, onRound, resumeBot() {}, onHome() { epoch++; G = null; queue = []; sending = false; clearInterval(timer); } });

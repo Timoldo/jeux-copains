@@ -2,7 +2,7 @@ import rules from './aide.js';
 import { MIN, MAX, CARDS, MONUMENTS, replay, botMove, roll, canBuy, canBuyAny, purple, sumOf } from './regles.js';
 import { pic } from './images.js';
 import * as fx from '../commun/fx.js';
-import { $, wait, makeStore, show, sheet, say, room, spy, nameOf, goHome, leaveRoom, rematch, start } from '../commun/coque.js';
+import { $, wait, makeStore, show, sheet, say, room, spy, nameOf, goHome, leaveRoom, rematch, resultat, start } from '../commun/coque.js';
 
 const store = makeStore('miniville-'), COIN = '<i class="coin"></i>', PIPS = ['', [4], [2, 6], [2, 4, 6], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]];
 // Partie : { me, n, starter, moves, st = état affiché, shown = coups déjà montrés, see = ville regardée, pick = carte lue ('b3', 'm0'), swap, bot?, hard?, ended }
@@ -134,7 +134,7 @@ async function absent() { // sans toucher à ce que je suis en train de lire
 async function finish() {
   if (G.ended) return; G.ended = true; const run = epoch, st = G.st, w = st.winner, title = w === G.me ? 'Victoire !' : `${name(w)} gagne`, hard = G.hard;
   if (G.bot) store.set('bot', null);
-  G.see = w; G.pick = null; draw(); say(title); fx.play(w === G.me ? 'win' : 'lose'); await wait(1800); if (run !== epoch) return;
+  G.see = w; G.pick = null; draw(); resultat(w === G.me); say(title); fx.play(w === G.me ? 'win' : 'lose'); await wait(1800); if (run !== epoch) return;
   const order = [w, ...st.order.filter(p => p !== w)];
   sheet(title, order.map((p, k) => `${k + 1}. ${name(p)} : ${st.done[p]} monument${st.done[p] > 1 ? 's' : ''}, ${pieces(st.coins[p])}`).join('\n'), G.bot ? [['Rejouer', () => newBot(hard), 1], ['Menu', goHome]] : [['Revanche', rematch, 1], ['Menu', leaveRoom]]);
 }

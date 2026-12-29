@@ -2,7 +2,7 @@ import rules from './aide.js';
 import { PEOPLE, QUESTIONS, N, valid, replay, useful, botMove } from './regles.js';
 import { portrait } from './visages.js';
 import * as fx from '../commun/fx.js';
-import { $, wait, makeStore, show, sheet, closeSheet, say, room, foeName, goHome, leaveRoom, rematch, start } from '../commun/coque.js';
+import { $, wait, makeStore, show, sheet, closeSheet, say, room, foeName, goHome, leaveRoom, rematch, resultat, start } from '../commun/coque.js';
 
 const store = makeStore('qui-est-ce-');
 // Partie en cours : { me, starter, moves, secrets, name, bot?, hard?, shown = coups déjà affichés, ended }
@@ -64,7 +64,7 @@ async function finish(st) {
   if (G.ended) return;
   G.ended = true; draw(st); const run = epoch, won = st.winner === G.me, title = won ? 'Victoire !' : `${G.name} gagne`;
   if (G.bot) store.set('bot', null);
-  say(title); fx.play(won ? 'win' : 'lose');
+  resultat(won); say(title); fx.play(won ? 'win' : 'lose');
   await wait(1500); if (run !== epoch) return;
   const hard = G.hard, who = PEOPLE[G.secrets[1 - G.me]].name;
   sheet(title, won ? `C’était bien ${who}.` : `Tu cherchais ${who}.`, G.bot ? [['Rejouer', () => newBot(hard), 1], ['Menu', goHome]] : [['Revanche', rematch, 1], ['Menu', leaveRoom]]);
