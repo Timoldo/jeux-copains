@@ -19,4 +19,15 @@ for (let k = 0; ; k++) {
   await play(C, botMove(st.board, 0)); await C.waitForFunction(n => !document.getElementById('shade').hidden || (JSON.parse(localStorage.getItem('puissance-4-bot'))?.moves.length ?? 99) > n + 1, n);
   if (k === 1) { await C.reload(); await C.tap('#resume'); }
 }
-await pic(C, 'puissance-4-ordi'); await close(); assert.deepEqual(errors, []); console.log('Puissance 4 OK');
+await pic(C, 'puissance-4-ordi');
+// à deux sur le même écran : chacun son tour, reprise, score, revanche où l'autre commence, rien au compte
+const D = await phone('D', 'iPhone SE'); await D.goto(`${URL_JEUX}puissance-4/`); await pic(D, 'puissance-4-accueil-se'); await D.tap('#duo');
+const says = t => D.waitForFunction(t => document.getElementById('status').textContent === t, t);
+const drop = async (cols, team) => { for (const c of cols) { await says(`${['Rouge', 'Jaune'][team]}, à toi !`); await play(D, c); team = 1 - team; } };
+await drop([0, 1, 0], 0); await says('Jaune, à toi !'); await D.reload(); await D.tap('#resume'); await says('Jaune, à toi !'); await pic(D, 'puissance-4-meme-ecran');
+await drop([1, 0, 1, 0], 1); await D.waitForSelector('#shade:not([hidden])'); await pic(D, 'puissance-4-meme-ecran-fin');
+assert.equal(await D.textContent('#sheetTitle'), 'Rouge gagne !'); assert.equal(await D.textContent('#versus'), '1 – 0'); assert.equal(await D.evaluate(() => localStorage.getItem('puissance-4-bot')), null);
+await D.tap('#sheetBtns .main'); await drop([3, 2, 3, 2, 3, 2, 3], 1); await D.waitForSelector('#shade:not([hidden])');
+assert.equal(await D.textContent('#sheetTitle'), 'Jaune gagne !'); assert.equal(await D.textContent('#versus'), '1 – 1'); assert.equal(await D.evaluate(() => localStorage.getItem('compte-file')), null);
+await D.tap('#sheetBtns button:not(.main)'); await D.waitForSelector('#home:not([hidden])'); assert.ok(!await D.isVisible('#resume'));
+await close(); assert.deepEqual(errors, []); console.log('Puissance 4 OK');

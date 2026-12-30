@@ -17,3 +17,5 @@
 @keyframes fall{from{transform:translateY(var(--from))}}@keyframes bump{40%{transform:translateY(-9%)}}
 #discs.end svg:not(.won){opacity:.35}#discs svg{transition:opacity .3s}
 #discs .won{animation:glow .6s ease-in-out infinite alternate}@keyframes glow{to{transform:scale(.88)}}
+#status[data-p]::before{content:"";display:inline-block;width:.8em;height:.8em;margin-right:.4em;border-radius:50%;background:#ee4a45;vertical-align:-.06em}#status[data-p="1"]::before{background:#ffcb3d}
+.score{display:inline-flex;align-items:center;gap:.45em}.score i{width:.85em;height:.85em;border-radius:50%;background:#ee4a45}.score i:last-child{background:#ffcb3d}
