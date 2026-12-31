@@ -11,7 +11,7 @@ const fits = async (p, sel) => { const r = await p.evaluate(sel => { const b = d
 const cases = p => p.evaluate(() => [...document.querySelectorAll('#mot i')].map(i => i.textContent || '_').join('')), voit = (p, t) => p.waitForFunction(t => [...document.querySelectorAll('#mot i')].map(i => i.textContent || '_').join('') === t, t);
 const traits = (p, n) => p.waitForFunction(n => [...document.querySelectorAll('#dessin [data-t] > .trait')].filter(t => t.parentNode.classList.contains('on') && getComputedStyle(t).strokeDashoffset === '0px').length === n, n); // vraiment dessinés
 
-await A.goto(U); await pic(A, 'pendu-accueil'); await A.tap('#goFriend'); await A.fill('#name', NOM[0]); await A.tap('#create'); await A.waitForSelector('#lobby:not([hidden])'); const code = await A.textContent('#roomCode');
+await A.goto(U); await pic(A, 'pendu-accueil'); await A.tap('#goFriend'); await A.fill('#name', NOM[0]); await A.tap('#create'); await A.waitForSelector('#lobby:not([hidden])'); const code = await A.getAttribute('#roomCode', 'data-code');
 for (const p of [B, C]) { await p.goto(U + '#' + code); await p.fill('#name', NOM[P.indexOf(p)]); await p.tap('#join'); await p.waitForSelector('#lobby:not([hidden])'); }
 await A.waitForFunction(() => document.getElementById('launch').textContent === 'Commencer à 3'); await A.tap('#launch'); for (const p of P) await p.waitForSelector('#game:not([hidden])');
 const s0 = (await read('rooms/' + code)).starter, path = r => `rooms/${code}/rounds/${r}/moves`, list = async r => Object.values((await read(path(r))) || {}), state = async r => replay(3, (s0 + r) % 3, await list(r));

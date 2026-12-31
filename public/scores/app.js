@@ -127,4 +127,5 @@ $('podium').onclick = () => {
 let lock = null; async function awake() { try { if (!lock || lock.released) lock = await navigator.wakeLock?.request('screen'); } catch { /* refusé */ } }
 document.addEventListener('visibilitychange', () => { if (document.hidden) commit(); else if (!$('play').hidden) awake(); }); addEventListener('pagehide', commit);
 G = clean(store.get('partie')); if (G) play(); else setup();
+setTimeout(async () => { try { if (localStorage.getItem('compte')) (await import('../commun/notif.js')).demarrer(); } catch (e) { console.warn(e); } }, 1500); // invitations des amis
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('../sw.js').catch(() => {});

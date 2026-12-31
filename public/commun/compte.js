@@ -18,7 +18,7 @@ export const PLACES = 50; // comptes au plus, comme dans database.rules.json
 const GARDES = 100; // parties déjà comptées dont on se souvient
 
 export const normaliser = t => t.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-export const bonId = id => /^[a-z0-9_-]{3,20}$/.test(id);
+export const bonId = id => /^[a-z0-9_-]{3,20}$/.test(id) && /[a-z]/.test(id);
 export async function cleDe(id, mdp) {
   const t = new TextEncoder(), m = await crypto.subtle.importKey('raw', t.encode(mdp.normalize('NFKC')), 'PBKDF2', false, ['deriveBits']);
   const b = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: t.encode('jeux-copains/compte/1/' + id), iterations: 600000 }, m, 256);
@@ -44,6 +44,10 @@ async function ecrire({ id, k }, champs, autres = {}) {
   for (const [p, v] of Object.entries(champs)) t[`comptes/${id}/${p}`] = v;
   await limit(fb.update(fb.ref(db), t));
 }
+
+// pour amis.js : qui est connecté sur ce téléphone, et une écriture signée par ce compte
+export const acces = () => { const s = session(); return s && !s.perdu ? { id: s.id, k: s.k } : null; };
+export async function signer(changes) { try { await ecrire(session(), {}, changes); } catch (e) { throw await expliquer(e, 'refus'); } }
 
 /* ---------- entrer, sortir ---------- */
 const ouvrir = (id, k, profil) => { garder('compte', { id, k, profil, vu: Date.now() }); refleter(); vider(); };
@@ -73,7 +77,8 @@ export async function changerMotDePasse(ancien, nouveau) {
 }
 export async function supprimer(mdp) {
   const s = session(); if (await cleDe(s.id, mdp) !== s.k) throw new Error('mauvais');
-  try { await ecrire(s, {}, { [`cles/${s.id}`]: null, [`comptes/${s.id}`]: null, 'nombre/n': { '.sv': { increment: -1 } }, 'nombre/id': s.id }); } catch (e) { throw await expliquer(e, 'mauvais'); }
+  const liens = await (await import('./amis.js')).effacerTout().catch(e => { console.warn(e); return {}; }); // plus aucune trace chez les amis
+  try { await ecrire(s, {}, { ...liens, [`cles/${s.id}`]: null, [`comptes/${s.id}`]: null, 'nombre/n': { '.sv': { increment: -1 } }, 'nombre/id': s.id }); } catch (e) { throw await expliquer(e, 'mauvais'); }
   sortir(); garder('compte-file', file().filter(x => x.id !== s.id));
   try { const { fb, db, limit } = await base(); await limit(fb.set(fb.ref(db, 'preuves/' + s.id), null)); } catch (e) { console.warn(e); } // il ne reste rien
 }

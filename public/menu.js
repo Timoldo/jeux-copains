@@ -1,6 +1,6 @@
 import { JEUX } from './jeux.js';
 import { moi, favori, rafraichir } from './commun/compte.js';
-import { gameOf, configured, secret, isCheater } from './commun/net.js';
+import { gameOf, trouver, bonCode, configured, secret, isCheater } from './commun/net.js';
 const $ = id => document.getElementById(id);
 
 // Les invitations envoyées avant le menu pointaient ici : elles sont toutes pour la bataille navale.
@@ -38,6 +38,16 @@ function glisser(id) {
 }
 draw(); addEventListener('pageshow', draw); // à jour aussi au retour arrière
 if (moi()) setTimeout(() => rafraichir().then(ok => { if (ok) draw(); }), 600);
+// amis : invitations à jouer en haut du menu, pastille pour le reste
+if (moi()) setTimeout(async () => {
+  try {
+    const [N, A] = await Promise.all([import('./commun/notif.js'), import('./commun/amis.js')]); N.demarrer();
+    A.suivre(e => {
+      const l = e.invitations.filter(N.jeuDe), n = l.length + e.recues.length + e.entrees.length; $('nb').hidden = !n; $('nb').textContent = n; $('amis').setAttribute('aria-label', n ? `Mes amis, ${n} en attente` : 'Mes amis');
+      $('invits').hidden = !l.length; $('invits').replaceChildren(...l.slice(0, 3).map(x => { const li = document.createElement('li'), s = document.createElement('span'), t = document.createElement('strong'), b = document.createElement('button'); t.textContent = N.jeuDe(x).title; s.append(t, `${x.n} t’invite`); b.textContent = 'Jouer'; b.onclick = () => N.aller(N.lien(x)); li.append(s, b); return li; }));
+    });
+  } catch (e) { console.warn(e); }
+}, 300);
 
 // Chrome (Android) prévient quand l'installation est possible ; sur iPhone, c'est le menu Partager.
 let ask = null;
@@ -48,17 +58,17 @@ $('install').onclick = () => { ask?.prompt(); ask = null; $('install').hidden = 
 $('joinForm').onsubmit = async e => {
   e.preventDefault();
   const code = $('code').value.trim().toUpperCase(), msg = t => { $('msg').textContent = t; };
-  if (!/^[A-Z0-9]{5}$/.test(code)) {
+  if (!bonCode(code)) {
     const k = secret($('code').value);
     if (k.length > 7 && configured()) { $('join').disabled = true; const ok = await isCheater(k); $('join').disabled = false; if (ok) { localStorage.setItem('triche', k); $('code').value = ''; location.href = 'tricheur/'; return; } }
-    return msg('Le code fait 5 caractères.');
+    return msg('Vérifie le code avec ton ami : c’est une lettre ou un chiffre, parfois deux.');
   }
   if (!configured()) return msg('Le jeu à distance n’est pas activé.');
   $('join').disabled = true; msg('Recherche…');
   try {
-    const id = await gameOf(code), j = JEUX.find(x => x.id === id);
-    if (j) { msg(''); location.href = `${j.id}/#${code}`; } else msg('Aucune partie avec ce code. Vérifie-le avec ton ami.');
-  } catch { msg('Connexion impossible. Vérifie ton réseau et réessaie.'); }
+    const vrai = await trouver(code), id = await gameOf(vrai), j = JEUX.find(x => x.id === id);
+    if (j) { msg(''); location.href = `${j.id}/#${vrai}`; } else msg('Aucune partie avec ce code. Vérifie-le avec ton ami.');
+  } catch (e) { msg(e.message === 'absent' ? 'Aucune partie avec ce code. Vérifie-le avec ton ami.' : 'Connexion impossible. Vérifie ton réseau et réessaie.'); }
   $('join').disabled = false;
 };
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});

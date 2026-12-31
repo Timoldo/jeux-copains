@@ -1,0 +1,14 @@
+#avec{display:grid;gap:18px}#ident{overflow-wrap:anywhere}
+.gros{display:grid;place-items:center;min-height:52px;padding:8px 16px;border-radius:12px;background:var(--ink);color:var(--sun);font-weight:700;text-align:center;text-decoration:none}
+.liste{list-style:none;margin:0;padding:0;display:grid;gap:14px}.liste li{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}.liste li>div{flex:1 1 80px;overflow-wrap:anywhere;line-height:1.25}
+.liste strong{font-size:18px}.liste small{display:block;margin:0;opacity:.8}.liste button{height:44px;padding:0 14px;font-size:16px}
+.pic{display:block;flex:none;width:44px;height:44px;border-radius:50%;overflow:hidden}.pic svg{display:block;width:100%;height:100%}
+main .x,main:not(.screen) .x{width:44px;padding:0;background:none;color:inherit;display:grid;place-items:center}.x svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.500;stroke-linecap:round}
+section form{display:grid;gap:10px}section form div{display:flex;gap:8px}section form div button{flex:none;height:50px}#attente:empty{display:none}#attente{font-size:15px;overflow-wrap:anywhere}
+#qr{width:min(200px,60vw);justify-self:center;border-radius:14px;overflow:hidden}#qr svg{display:block}
+#groupes{display:grid;gap:18px}#groupes:empty{display:none}.groupe{display:grid;gap:12px;padding-bottom:18px;border-bottom:1.500px solid #8886}.groupe h3{margin:0;font-size:20px;overflow-wrap:anywhere}
+.groupe .bas{display:flex;flex-wrap:wrap;gap:8px}.groupe .bas button{flex:1 1 auto;height:46px;padding:0 14px;font-size:16px}
+dialog{width:min(560px,100%);max-width:none;max-height:85dvh;margin:auto auto 0;padding:20px;border:0;border-radius:22px 22px 0 0;background:#fff;color:var(--ink);overflow-y:auto}dialog[open]{display:grid;gap:12px}dialog::backdrop{background:#0008}
+dialog p{margin:0}dialog p:empty{display:none}#choixL{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}#choixL button{height:auto;padding:0 0 10px;overflow:hidden;font-size:16px;line-height:1.2;background:#eef3f4;color:#0d2f3a;border-radius:14px}
+#choixL img{display:block;width:100%;aspect-ratio:3/2;object-fit:cover;margin-bottom:8px}#choixL .pic{margin:10px auto 6px}
+:root[data-style=galerie] dialog{background:#fff}:root[data-style=seance] dialog{background:#202222}main:not(.screen) #choixL button{border-radius:14px}:root[data-style=seance] main #choixL button{background:#2d3030;color:#f4f4f1}:root[data-style=galerie] main #choixL button{background:#f0f1ef;color:#17191c}

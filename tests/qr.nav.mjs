@@ -13,7 +13,7 @@ async function scan(p) {
 }
 await Promise.all(JEUX.filter(j => !j.solo).map(async (j, n) => {
   const p = await phone(j.id, n % 2 ? 'iPhone 13' : 'iPhone SE'); await p.goto(`${U}${j.id}/`); await p.tap('#goFriend'); await p.tap('#create'); await p.waitForSelector('#qr svg'); await p.waitForTimeout(400);
-  const code = await p.textContent('#roomCode'), url = await scan(p); assert.equal(url, `${U}${j.id}/#${code}`);
+  const code = await p.getAttribute('#roomCode', 'data-code'), url = await scan(p); assert.equal(url, `${U}${j.id}/#${code}`);
   assert.ok(await p.evaluate(() => { const f = document.getElementById('friend'); return f.scrollHeight <= innerHeight + 1 && f.scrollWidth <= innerWidth && document.documentElement.scrollWidth <= innerWidth; }), j.id + ' : tient sans défiler'); await pic(p, 'qr-' + j.id);
   if (n > 1) return; const q = await phone(j.id + '-ami'); await q.goto(url); await q.tap('#join'); await q.waitForSelector('#game:not([hidden])'); await p.waitForSelector('#game:not([hidden])');
 }));

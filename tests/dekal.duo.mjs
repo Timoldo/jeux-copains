@@ -4,7 +4,7 @@ import { replay, botMove } from '../public/dekal/regles.js';
 import { open, close, read, put, phone, pic, until, errors, URL_JEUX } from './outils.mjs';
 await open();
 const P = [await phone('A', 'iPhone SE'), await phone('B', 'Pixel 7'), await phone('C', 'iPhone SE')], [A, B, C] = P, U = URL_JEUX + 'dekal/', T = { timeout: 3000 };
-await A.goto(U); await pic(A, 'dekal-accueil'); await A.tap('#goFriend'); await A.fill('#name', 'Alex'); await A.tap('#create'); await A.waitForSelector('#lobby:not([hidden])'); const code = await A.textContent('#roomCode');
+await A.goto(U); await pic(A, 'dekal-accueil'); await A.tap('#goFriend'); await A.fill('#name', 'Alex'); await A.tap('#create'); await A.waitForSelector('#lobby:not([hidden])'); const code = await A.getAttribute('#roomCode', 'data-code');
 for (const [p, n] of [[B, 'Sam'], [C, 'Maximilien-Le']]) { await p.goto(U + '#' + code); await p.fill('#name', n); await p.tap('#join'); await p.waitForSelector('#lobby:not([hidden])'); }
 await A.waitForFunction(() => document.getElementById('launch').textContent === 'Commencer à 3'); await A.tap('#launch'); for (const p of P) await p.waitForSelector('#game:not([hidden])');
 const starter = (await read('rooms/' + code)).starter, list = async r => Object.values((await read(`rooms/${code}/rounds/${r}/moves`)) || {}), state = async (r = 0) => replay(3, (starter + r) % 3, `${code}-${r}`, await list(r));

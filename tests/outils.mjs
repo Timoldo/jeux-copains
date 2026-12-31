@@ -31,7 +31,7 @@ export async function until(f) { for (let i = 0; i < 200; i++) { if (await f()) 
 // crée un salon sur A, y fait entrer B par le lien d'invitation, renvoie le code
 export async function pair(A, B, id) {
   await A.goto(`${URL_JEUX}${id}/`); await A.tap('#goFriend'); await A.fill('#name', 'Alex'); await A.tap('#create');
-  await A.waitForSelector('#lobby:not([hidden])'); const code = await A.textContent('#roomCode');
+  await A.waitForSelector('#lobby:not([hidden])'); const code = await A.getAttribute('#roomCode', 'data-code');
   await B.goto(`${URL_JEUX}${id}/#${code}`); await B.fill('#name', 'Sam'); await B.tap('#join');
   for (const p of [A, B]) await p.waitForSelector('#game:not([hidden])');
   return code;

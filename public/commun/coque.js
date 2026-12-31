@@ -32,7 +32,7 @@ document.body.insertAdjacentHTML('beforeend', `
     <button id="create" class="btn main">Créer une partie</button>
     <hr>
     <label for="code">Tu as reçu un code ?</label>
-    <div class="row"><input id="code" maxlength="5" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="K7PX2"><button id="join" class="btn">Rejoindre</button></div>
+    <div class="row"><input id="code" maxlength="5" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="K"><button id="join" class="btn">Rejoindre</button></div>
     <p id="friendMsg" role="alert"></p>
   </div>
   <div class="form" id="lobby" hidden>
@@ -41,6 +41,7 @@ document.body.insertAdjacentHTML('beforeend', `
     <div id="qr" role="img" aria-label="QR code de l'invitation" hidden></div>
     <p id="qrText" hidden>Ou fais-lui scanner ce QR code avec son appareil photo.</p>
     <button id="share" class="btn main">Envoyer l'invitation</button>
+    <button id="mates" class="btn" hidden>Inviter mes amis</button>
     <ul id="lobbyList" hidden></ul>
     <button id="launch" class="btn main" hidden></button>
     <p id="lobbyMsg" class="wait">En attente de ton ami…</p>
@@ -51,7 +52,7 @@ document.body.insertAdjacentHTML('beforeend', `
 <div id="rules" hidden><div role="dialog" aria-modal="true" aria-labelledby="rulesTitle"><header><h2 id="rulesTitle"></h2><button class="icon" id="rulesClose" aria-label="Fermer les règles"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button></header><div id="rulesText" tabindex="0"></div></div></div>`);
 $('bar').innerHTML = `
 <button id="quit" class="icon" aria-label="Quitter la partie"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
-<span id="face" class="face" hidden></span>
+<span id="face" class="tete" hidden></span>
 <h2 id="versus"></h2>
 <button id="talk" class="icon" aria-label="Envoyer un message" hidden><svg viewBox="0 0 24 24"><path d="M4 5h16v11H10l-5 4v-4H4z"/></svg></button>
 <button class="icon help" aria-label="Règles du jeu">${HELP}</button>
@@ -80,7 +81,9 @@ function rules(on) {
   if (on) { back = document.activeElement; $('rulesText').scrollTop = 0; $('rulesClose').focus({ preventScroll: true }); } else back?.focus?.({ preventScroll: true });
 }
 export const closeSheet = () => { $('shade').hidden = true; };
-export function say(text) { const s = $('status'); if (s.textContent === text) return; s.textContent = text; s.classList.remove('pop'); void s.offsetWidth; s.classList.add('pop'); }
+export function say(text) { const s = $('status'); if (s.textContent === text) return; s.textContent = text; if (/^(à toi|devine la note|dernière chance|tu es le juge)/i.test(text)) loin(text); s.classList.remove('pop'); void s.offsetWidth; s.classList.add('pop'); }
+// le joueur regarde autre chose : notification du téléphone, s'il l'a permise
+const loin = t => { if (document.hidden && room && !spy) import('./notif.js').then(n => n.loin(game.title, t), () => {}); };
 let bubbleT;
 export function bubble(text, ms = 2600) { $('bubble').textContent = text; $('bubble').hidden = false; clearTimeout(bubbleT); bubbleT = setTimeout(() => { $('bubble').hidden = true; }, ms); }
 
@@ -128,10 +131,40 @@ async function connect(action) {
   }
   $('create').disabled = $('join').disabled = false;
 }
+/* ---------- inviter ses amis (compte) ---------- */
+async function amis() { const [A, v] = await Promise.all([import('./amis.js'), import('./avatars.js')]); return { A, avatar: v.avatar }; }
+const rate = e => bubble({ reseau: 'Connexion impossible. Réessaie.' }[e.message] || 'L’invitation n’est pas partie. Réessaie.');
+async function inviter(A, qui, groupe) {
+  if (!room) return false;
+  try { if (groupe) { if (!await A.inviterGroupe(groupe, room.code, game.id)) { bubble('Tu es seul dans ce groupe.'); return false; } } else await A.inviterAmi(qui.id, room.code, game.id); return true; }
+  catch (e) { if (!/^(refus|reseau|inactif)$/.test(e.message)) console.warn(e); rate(e); return false; }
+}
+async function mates() { // la liste reste ouverte pour inviter plusieurs amis
+  let O; try { O = await amis(); } catch (e) { return rate(e); } if (!room || room.view !== 'lobby') return;
+  const l = document.createElement('div'), fait = new Set(), code = room.code; l.id = 'pals'; l.textContent = 'Un instant…';
+  sheet('Inviter qui ?', '', [['Fermer', null, 1]]); $('sheetBtns').prepend(l); if (!$('sheetText').textContent) $('sheetText').textContent = 'Ils reçoivent l’invitation tout de suite s’ils ont le site ouvert, sinon à leur prochaine visite.';
+  const ligne = (cle, nom, a, fn) => {
+    const b = document.createElement('button'), pic = document.createElement('span'), n = document.createElement('span'), e = document.createElement('small'); b.className = 'btn'; b.dataset.k = cle; pic.className = 'tete'; pic.innerHTML = a ? O.avatar(a) || '' : ''; pic.hidden = !a; n.textContent = nom; e.textContent = fait.has(cle) ? 'Invité ✓' : 'Inviter'; b.append(pic, n, e);
+    b.onclick = async () => { if (b.disabled || room?.code !== code) return; b.disabled = true; e.textContent = '…'; if (await fn()) fait.add(cle); b.disabled = false; e.textContent = fait.has(cle) ? 'Invité ✓' : 'Inviter'; }; return b;
+  };
+  const stop = O.A.suivre(e => {
+    if (!l.isConnected || $('shade').hidden) return void setTimeout(() => stop?.());
+    const k = [...e.groupes.filter(g => Object.keys(g.m).length > 1).map(g => ligne(g.gid, `Groupe ${g.nom}`, '', () => inviter(O.A, null, g))), ...e.amis.map(x => ligne(x.id, x.n, x.a, () => inviter(O.A, x)))];
+    if (k.length) l.replaceChildren(...k); else { const a = document.createElement('a'); a.href = '../amis/'; a.textContent = 'Ajoute d’abord tes amis'; l.replaceChildren(a); }
+  });
+}
+// venu de la page des amis (#avec=<ami ou groupe>) : la partie se crée, puis l'invitation part
+async function creerAvec(qui) {
+  friendScreen(); if (!moi() || !net.configured()) return; await $('create').onclick(); if (!room) return;
+  try {
+    const { A } = await amis(), e = await new Promise((ok, non) => { const t = setTimeout(() => non(new Error('reseau')), 10000); A.suivre(x => { clearTimeout(t); ok(x); }); }), g = e.groupes.find(x => x.gid === qui), a = e.amis.find(x => x.id === qui);
+    if ((g || a) && await inviter(A, a, g)) bubble(g ? `Le groupe ${g.nom} est invité` : `Invitation envoyée à ${a.n}`, 4000);
+  } catch (e) { rate(e); }
+}
 function enter(r) {
   room?.link?.stop(true);
   const mine = room = { ...r, round: null, view: '', link: null, data: null, online: true, said: null };
-  if (!spy) game.store.set('room', r); $('talk').hidden = false;
+  if (!spy) game.store.set('room', r); $('talk').hidden = false; dispatchEvent(new Event('bn-salon'));
   if (location.hash && !spy) history.replaceState(null, '', location.pathname + location.search);
   // le premier état peut arriver pendant watch() : on le traite une fois link prêt
   mine.link = net.watch(r, d => queueMicrotask(() => { if (room === mine) onRoom(d); }), on => { mine.online = on; if (room === mine) banner(); });
@@ -148,7 +181,10 @@ const seats = () => {
   return Number.isInteger(n) && n >= game.min && n <= game.players && Array.from({ length: n }).every((_, i) => room.data.players[i]) ? n : 0;
 };
 const others = () => Array.from({ length: seats() }, (_, i) => i).filter(i => i !== room.me);
-const lobby = () => { if (room.view !== 'lobby') { room.view = 'lobby'; $('friendForm').hidden = true; $('lobby').hidden = false; $('roomCode').textContent = room.code; show('friend'); drawQr(room.code); } };
+const lobby = () => { if (room.view !== 'lobby') { room.view = 'lobby'; $('friendForm').hidden = true; $('lobby').hidden = false; montrerCode(); $('mates').hidden = !moi(); show('friend'); drawQr(room.code); } };
+// code court tant qu'il est à nous (vingt minutes), puis le vrai code
+const codeCourt = () => { const c = room.data?.court; return c && Date.now() - room.data.createdAt < 1140000 ? c : room.code; };
+function montrerCode() { const c = codeCourt(); $('roomCode').textContent = c; $('roomCode').dataset.code = room.code; $('roomCode').classList.toggle('bref', c.length < 3); if (c !== room.code) { const r = room; setTimeout(() => { if (room === r && r.view === 'lobby') montrerCode(); }, Math.max(1000, 1141000 - Date.now() + room.data.createdAt)); } }
 const invite = code => `${location.origin}${location.pathname}#${code}`;
 async function drawQr(code) { // chargé seulement ici ; sans lui, le code et le bouton suffisent
   $('qr').hidden = $('qrText').hidden = true;
@@ -157,8 +193,9 @@ async function drawQr(code) { // chargé seulement ici ; sans lui, le code et le
 function waitingRoom(d) {
   lobby();
   const here = Object.keys(d.players).map(Number).filter(i => d.presence?.[i] !== 'left'), ok = here.length >= game.min;
+  if (room.here && here.length > room.here) loin(`${nameOf(here.at(-1))} a rejoint la partie`); room.here = here.length;
   $('lobbyList').replaceChildren(...here.map(i => {
-    const li = document.createElement('li'), pic = document.createElement('span'); pic.className = 'face'; face(pic, d.players[i].a);
+    const li = document.createElement('li'), pic = document.createElement('span'); pic.className = 'tete'; face(pic, d.players[i].a);
     li.append(pic, d.players[i].name + (i === room.me ? ' (toi)' : '')); return li;
   }));
   $('launch').hidden = room.me !== 0; $('launch').disabled = !ok; $('launch').textContent = ok ? `Commencer à ${here.length}` : 'Commencer';
@@ -189,12 +226,13 @@ function onRoom(d) {
   if (room.magie && M.n !== room.magie.n) { room.view = ''; closeSheet(); }
   room.magie = M;
   const want = d.want?.[room.me] || 0;
+  if (room.view === 'lobby') loin('La partie commence !');
   if (room.round !== want) { room.round = want; room.view = ''; closeSheet(); }
-  for (const i of others()) if ((d.want?.[i] || 0) > want && room.asked !== d.want[i]) { room.asked = d.want[i]; bubble(`${nameOf(i)} veut une revanche !`); }
+  for (const i of others()) if ((d.want?.[i] || 0) > want && room.asked !== d.want[i]) { room.asked = d.want[i]; bubble(`${nameOf(i)} veut une revanche !`); loin(`${nameOf(i)} veut une revanche !`); }
   const R = d.rounds?.[want] || {}, moves = [];
   for (let i = 0; R.moves?.[i]; i++) moves.push(R.moves[i]);
   // `first` : premier passage pour cette manche (ou retour dans la partie)
-  const first = room.view !== 'round' ; room.view = 'round';
+  const first = room.view !== 'round'; room.view = 'round';
   game.onRound({ first, round: want, me: room.me, players: n, starter: (d.starter + want) % n, moves, setup: R.setup || {}, raw: R });
 }
 
@@ -210,7 +248,7 @@ export function start(g) {
   addEventListener('keydown', e => { if (e.key === 'Escape') rules(false); });
   $('create').onclick = () => connect(name => net.createRoom(uid, name, game.id, moi()?.avatar));
   const join = code => connect(name => net.joinRoom(code, uid, name, game.id, game.players, !!game.min, moi()?.avatar));
-  $('join').onclick = () => { const code = $('code').value.trim().toUpperCase(); if (!/^[A-Z0-9]{5}$/.test(code)) return friendMsg('Le code fait 5 caractères.'); join(code); };
+  $('join').onclick = () => { const code = $('code').value.trim().toUpperCase(); if (!net.bonCode(code)) return friendMsg('Vérifie le code avec ton ami : c’est une lettre ou un chiffre, parfois deux.'); connect(async name => net.joinRoom(await net.trouver(code), uid, name, game.id, game.players, !!game.min, moi()?.avatar)); };
   $('code').onkeydown = e => { if (e.key === 'Enter') $('join').click(); };
   if (game.min) {
     $('friend').querySelector('h2').textContent = 'Jouer avec des amis'; $('lobbyText').textContent = 'Envoie ce code à tes amis :'; $('qrText').textContent = 'Ou fais-leur scanner ce QR code avec leur appareil photo.'; $('lobbyList').hidden = false;
@@ -219,8 +257,9 @@ export function start(g) {
   $('friendBack').onclick = () => room ? leaveRoom() : goHome();
   if (!game.solo) $('goFriend').onclick = () => friendScreen(); // solo : pas de partie à distance
   $('talk').onclick = () => sheet('Dis quelque chose', '', [...PHRASES.map((t, i) => [t, () => room?.link.say(i, ++sayN)]), ['Fermer', null, 1]]);
+  $('mates').onclick = mates;
   $('share').onclick = async () => {
-    const url = invite(room.code), text = `On joue ? ${game.title}, code : ${room.code}`;
+    const url = invite(room.code), text = `On joue ? ${game.title}, code : ${codeCourt()}`;
     if (navigator.share) { try { await navigator.share({ title: game.title, text, url }); } catch { /* annulé */ } return; }
     try { await navigator.clipboard.writeText(`${text}\n${url}`); $('share').textContent = 'Invitation copiée'; setTimeout(() => { $('share').textContent = 'Envoyer l\'invitation'; }, 2000); } catch { /* le code reste affiché */ }
   };
@@ -241,10 +280,14 @@ export function start(g) {
   if (spy) {
     import('./triche.js').then(async t => { if (await t.allowed()) { enter(spy); t.panel(); } else location.replace('../'); }); return;
   }
-  const invited = () => { if (game.solo) return ''; const c = location.hash.slice(1).toUpperCase(); return /^[A-Z0-9]{5}$/.test(c) ? c : ''; };
+  const invited = () => { if (game.solo) return ''; const c = location.hash.slice(1).toUpperCase(); return /^[A-Z0-9]{5}!?$/.test(c) ? c : ''; };
+  // CODE! = invitation d'un ami déjà acceptée : on entre sans rien demander de plus
+  const recevoir = c => { friendScreen(c.slice(0, 5)); if (c.endsWith('!') && moi() && net.configured()) join(c.slice(0, 5)); }, avec = () => game.solo ? '' : /^#avec=([a-z0-9_-]{3,20}(~[0-4])?)$/.exec(location.hash)?.[1] || '';
+  if (moi()) setTimeout(() => import('./notif.js').then(n => n.demarrer({ son: () => fx.play('turn'), salon: () => room?.code })).catch(e => console.warn(e)), 1500);
   setTimeout(vider, 2500); // victoires gagnées hors connexion
-  if (invited()) friendScreen(invited());
+  if (avec()) creerAvec(avec());
+  else if (invited()) recevoir(invited());
   else { show('home'); if (game.store.get('room') && net.configured()) resume(); }
-  addEventListener('hashchange', () => { if (invited() && !room) friendScreen(invited()); });
+  addEventListener('hashchange', () => { if (avec()) return location.reload(); const c = invited(); if (!c) return; if (!room) recevoir(c); else if (c.endsWith('!') && c.slice(0, 5) !== room.code) location.reload(); });
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('../sw.js').catch(() => {});
 }

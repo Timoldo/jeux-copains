@@ -16,10 +16,11 @@
 </head>
 <body>
 <main>
-  <div id="top"><h1>Jeux entre copains</h1><a id="me" href="compte/" aria-label="Mon compte"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="4.200"/><path d="M3.500 23q0-7.500 8.500-7.500t8.500 7.500z"/></svg></a></div>
+  <div id="top"><h1>Jeux entre copains</h1><a id="amis" href="amis/" aria-label="Mes amis"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.500" r="3.500"/><path d="M2.500 20q0-6.500 6.500-6.500t6.500 6.500M15.500 5.300a3.500 3.500 0 0 1 0 6.400M18 14.200q3.500 1.300 3.500 5.800"/></svg><b id="nb" hidden></b></a><a id="me" href="compte/" aria-label="Mon compte"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="4.200"/><path d="M3.500 23q0-7.500 8.500-7.500t8.500 7.500z"/></svg></a></div>
+  <ul id="invits" aria-label="Invitations" hidden></ul>
   <form id="joinForm">
     <label for="code">Un ami t'a envoyé un code ?</label>
-    <div><input id="code" maxlength="40" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="K7PX2"><button id="join">Rejoindre</button></div>
+    <div><input id="code" maxlength="40" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="K"><button id="join">Rejoindre</button></div>
     <p id="msg" role="alert"></p>
   </form>
   <p id="jump"><a href="#plusieurs">À plusieurs</a><a href="#seul">Solo</a><a href="scores/">Scores</a></p>

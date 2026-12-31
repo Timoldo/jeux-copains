@@ -1,6 +1,8 @@
 // Page du compte : créer, se connecter, profil, victoires, jeux préférés, mot de passe, suppression.
 import { JEUX } from '../jeux.js';
 import * as C from '../commun/compte.js';
+import { arreter } from '../commun/amis.js';
+import * as N from '../commun/notif.js';
 import { AVATARS, FONDS, avatar, nomAvatar, auHasard } from '../commun/avatars.js';
 const $ = id => document.getElementById(id);
 const ETOILE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.700 5.800 6.300.8-4.600 4.400 1.200 6.300L12 17.200l-5.600 3.100 1.200-6.300L3 9.600l6.300-.8z"/></svg>';
@@ -35,7 +37,8 @@ $('login').onsubmit = async e => {
   if (mdp.length < 8) return dire(f, 'Le mot de passe fait 8 caractères au moins.');
   const cree = neuf;
   if (!await agir(f, 'Un instant…', () => cree ? C.creer(id, mdp, jeu, auHasard()) : C.entrer(id, mdp), { complet: `Il y a déjà ${C.PLACES} comptes : c’est le maximum. Tu peux jouer à tout sans compte.`, pris: 'Cet identifiant est déjà pris. Choisis-en un autre.', mauvais: 'Identifiant ou mot de passe incorrect.' })) return;
-  $('mdp').value = ''; info(cree ? 'Ton compte est prêt. Choisis ton avatar !' : ''); dessiner(true); scrollTo(0, 0); if (cree) choisir(true);
+  $('mdp').value = ''; try { if (localStorage.getItem('bn-ajouter')) { location.href = '../amis/'; return; } } catch { /* navigation privée */ } // venu par le lien d'un ami
+  N.demarrer(); info(cree ? 'Ton compte est prêt. Choisis ton avatar !' : ''); dessiner(true); scrollTo(0, 0); if (cree) choisir(true);
 };
 
 /* ---------- profil ---------- */
@@ -68,6 +71,10 @@ function reglages(m) {
   }));
 }
 for (const k of ['son', 'vib']) $(k).onchange = () => { C.regler(k, $(k).checked); if (k === 'vib' && $(k).checked) try { navigator.vibrate?.(40); } catch { /* rien */ } };
+const NOTIF = { absent: /iPhone|iPad/.test(navigator.userAgent) ? 'Sur iPhone : touche Partager, puis « Sur l’écran d’accueil », et ouvre le site depuis cette icône pour les activer.' : 'Ce navigateur ne sait pas envoyer de notifications.', denied: 'Bloquées par ton navigateur. Autorise-les pour ce site dans ses réglages.' };
+function notifs() { const p = N.permis(); $('notifs').checked = N.actives(); $('notifs').disabled = p === 'absent' || p === 'denied'; $('notifsMsg').textContent = NOTIF[p] || 'Pour les invitations et quand c’est à toi de jouer, tant que le site reste ouvert derrière.'; }
+$('notifs').onchange = async () => { await N.activer($('notifs').checked); notifs(); };
+notifs();
 function dessiner(champs) {
   const m = C.moi(); reglages(m); $('out').hidden = !!m; $('in').hidden = !m;
   if (!m) { const p = C.perdu(); if (p) { info('Le mot de passe de ce compte a changé, ou le compte a été supprimé. Reconnecte-toi.'); $('id').value = p; onglet(false); } return; }
@@ -94,7 +101,7 @@ $('infos').onsubmit = async e => {
   e.preventDefault(); const f = $('infos'), v = k => $(k).value.trim(); if (!v('jeu')) return dire(f, 'Il faut un pseudo pour jouer.');
   if (await agir(f, 'Un instant…', () => C.modifier({ jeu: v('jeu'), prenom: v('prenom'), nom: v('nom') }))) { dessiner(true); dire(f, 'C’est enregistré.', true); }
 };
-$('leave').onclick = () => { C.sortir(); choisir(false); info(''); onglet(false); dessiner(); scrollTo(0, 0); };
+$('leave').onclick = () => { C.sortir(); arreter(); choisir(false); info(''); onglet(false); dessiner(); scrollTo(0, 0); };
 $('pass').onsubmit = async e => {
   e.preventDefault(); const f = $('pass'); if ($('new1').value.length < 8) return dire(f, 'Le nouveau mot de passe fait 8 caractères au moins.');
   if ($('new1').value !== $('new2').value) return dire(f, 'Les deux nouveaux mots de passe sont différents.');
@@ -105,11 +112,12 @@ $('erase').onsubmit = async e => {
   e.preventDefault(); const f = $('erase'), b = f.querySelector('button'); if (!$('last').value) return dire(f, 'Tape ton mot de passe.');
   if (!sur) { sur = true; b.textContent = 'Sûr ? Touche encore pour tout effacer'; return; }
   const ok = await agir(f, 'Un instant…', () => C.supprimer($('last').value), { mauvais: 'Mot de passe incorrect.' }); sur = false; b.textContent = 'Supprimer mon compte';
-  if (ok) { f.reset(); f.parentNode.open = false; choisir(false); onglet(true); dessiner(); info('Ton compte est supprimé.'); scrollTo(0, 0); }
+  if (ok) { arreter(); f.reset(); f.parentNode.open = false; choisir(false); onglet(true); dessiner(); info('Ton compte est supprimé.'); scrollTo(0, 0); }
 };
 
 /* ---------- ouverture ---------- */
 onglet(true); dessiner(true);
+N.demarrer();
 if (C.moi()) C.rafraichir(true).then(ok => { if (ok) dessiner(!$('infos').contains(document.activeElement)); else info('Hors ligne : voici ton profil tel qu’il était la dernière fois.'); });
 else C.actif().then(ok => { if (!ok) { info(PANNE.inactif); $('go').disabled = true; } }, () => info(PANNE.reseau));
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('../sw.js').catch(() => {});

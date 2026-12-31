@@ -4,7 +4,7 @@ import { replay, botMove, canBuy } from '../public/miniville/regles.js';
 import { open, close, read, put, phone, pic, until, errors, URL_JEUX } from './outils.mjs';
 await open();
 const P = [await phone('A', 'iPhone SE'), await phone('B', 'Pixel 7'), await phone('C', 'iPhone SE')], [A, B, C] = P, X = await phone('X'), U = URL_JEUX + 'miniville/';
-await A.goto(U); await pic(A, 'miniville-accueil'); await A.tap('#goFriend'); await A.fill('#name', 'Alex'); await A.tap('#create'); await A.waitForSelector('#lobby:not([hidden])'); const code = await A.textContent('#roomCode');
+await A.goto(U); await pic(A, 'miniville-accueil'); await A.tap('#goFriend'); await A.fill('#name', 'Alex'); await A.tap('#create'); await A.waitForSelector('#lobby:not([hidden])'); const code = await A.getAttribute('#roomCode', 'data-code');
 for (const [p, n] of [[B, 'Sam'], [C, 'Maximilien-Le']]) { await p.goto(U + '#' + code); await p.fill('#name', n); await p.tap('#join'); await p.waitForSelector('#lobby:not([hidden])'); }
 await A.waitForFunction(() => document.getElementById('launch').textContent === 'Commencer à 3'); await A.tap('#launch'); for (const p of P) await p.waitForSelector('#game:not([hidden])');
 const s0 = (await read('rooms/' + code)).starter, path = `rooms/${code}/rounds/0/moves`, list = async () => Object.values((await read(path)) || {}), state = async () => replay(3, s0, await list());

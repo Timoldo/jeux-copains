@@ -10,7 +10,7 @@ const visible = p => p.evaluate(() => document.getElementById('game').innerText)
 const fits = async p => { await p.waitForTimeout(300); assert.deepEqual(await p.evaluate(() => { const g = document.getElementById('panel'), out = [...document.querySelectorAll('#panel button, #panel p, #people span')].filter(e => { const b = e.getBoundingClientRect(); return b.width && (b.right > innerWidth + 1 || b.left < -1 || b.bottom > innerHeight + 1); }).map(e => e.className + ' ' + e.textContent); return [g.scrollHeight > g.clientHeight + 1 ? `défile de ${g.scrollHeight - g.clientHeight}` : '', document.documentElement.scrollWidth > innerWidth, ...out]; }), ['', false]); };
 const next = p => p.tap('#next'), vote = async (p, v) => { await p.tap(`[data-g="${v}"]`); await p.tap('#vote'); };
 
-await A.goto(U); await A.waitForSelector('#goFriend'); await pic(A, 'dix-accueil'); await A.tap('#goFriend'); await A.fill('#name', 'Alex'); await A.tap('#create'); await A.waitForSelector('#lobby:not([hidden])'); const code = await A.textContent('#roomCode');
+await A.goto(U); await A.waitForSelector('#goFriend'); await pic(A, 'dix-accueil'); await A.tap('#goFriend'); await A.fill('#name', 'Alex'); await A.tap('#create'); await A.waitForSelector('#lobby:not([hidden])'); const code = await A.getAttribute('#roomCode', 'data-code');
 for (const [p, n] of [[B, 'Sam'], [C, 'Maximilien-Le']]) { await p.goto(U + '#' + code); await p.fill('#name', n); await p.tap('#join'); await p.waitForSelector('#lobby:not([hidden])'); }
 await A.waitForFunction(() => document.getElementById('launch').textContent === 'Commencer à 3'); await A.tap('#launch'); for (const p of P) await p.waitForSelector('#game:not([hidden])');
 const first = (await read('rooms/' + code)).starter, state = async r => { const l = Object.values((await read(`rooms/${code}/rounds/${r}/moves`)) || {}); return replay(3, (first + r) % 3, `${code}-${r}`, l); };
@@ -62,7 +62,7 @@ assert.equal(finie(await read('rooms/' + code), code), false);
 await B.tap('#quit'); await B.click('#sheetBtns >> text=Quitter'); await A.waitForFunction(() => document.getElementById('sheetTitle').textContent === 'Tout le monde est parti'); await A.click('#sheetBtns >> text=Menu'); await A.waitForSelector('#home:not([hidden])');
 
 // à huit, sur le plus petit écran
-await A.tap('#goFriend'); await A.tap('#create'); await A.waitForSelector('#lobby:not([hidden])'); const big = await A.textContent('#roomCode'), at = `rooms/${big}/`, noms = ['Alex', 'Sam', 'Maximilien-Le', 'Léa', 'Oumar', 'Wilhelmina', 'Zoé', 'Ève'];
+await A.tap('#goFriend'); await A.tap('#create'); await A.waitForSelector('#lobby:not([hidden])'); const big = await A.getAttribute('#roomCode', 'data-code'), at = `rooms/${big}/`, noms = ['Alex', 'Sam', 'Maximilien-Le', 'Léa', 'Oumar', 'Wilhelmina', 'Zoé', 'Ève'];
 for (let p = 1; p < 8; p++) { await put(at + 'players/' + p, { id: 'x' + p, name: noms[p] }); await put(at + 'presence/' + p, 'on'); }
 await A.waitForFunction(() => document.getElementById('launch').textContent === 'Commencer à 8'); await A.tap('#launch'); await A.tap('[data-v=mE]'); const M = notes(8, big + '-0'), s8 = (await read(at + 'starter'));
 let i = 1; const add = (p, v) => put(`${at}rounds/0/moves/${i++}`, { p, v }); await until(async () => (await read(at + 'rounds/0/moves/0')));

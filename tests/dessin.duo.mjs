@@ -5,7 +5,7 @@ import { open, close, read, phone, pic, until, errors, URL_JEUX } from './outils
 await open();
 const P = [await phone('A', 'iPhone SE'), await phone('B', 'Pixel 7'), await phone('C'), await phone('D', 'iPhone SE')], [A, B, C, D] = P, U = URL_JEUX + 'dessin/';
 await A.goto(U); await pic(A, 'dessin-accueil'); await A.tap('#goFriend'); await A.fill('#name', 'Alex'); await A.tap('#create'); await A.waitForSelector('#lobby:not([hidden])');
-const code = await A.textContent('#roomCode'); assert.ok(await A.isDisabled('#launch'));
+const code = await A.getAttribute('#roomCode', 'data-code'); assert.ok(await A.isDisabled('#launch'));
 for (const [p, n] of [[B, 'Sam'], [C, 'Maximilien-Le']]) { await p.goto(U + '#' + code); await p.fill('#name', n); await p.tap('#join'); await p.waitForSelector('#lobby:not([hidden])'); }
 await A.waitForFunction(() => document.getElementById('launch').textContent === 'Commencer à 3'); assert.ok(await B.isHidden('#launch')); await pic(A, 'dessin-salon');
 await A.tap('#launch'); const G = [A, B, C]; for (const p of G) await p.waitForSelector('#game:not([hidden])');

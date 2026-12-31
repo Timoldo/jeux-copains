@@ -59,7 +59,7 @@ const taille = async (p, sel) => { for (const e of await p.locator(sel).all()) i
 // sans compte : le menu ne charge ni Firebase ni les avatars
 const charges = []; A.on('request', r => charges.push(r.url())); await A.goto(U); await A.waitForSelector('#games a'); await A.waitForTimeout(900);
 assert.deepEqual(charges.filter(u => /vendor|avatars|9\d\d\d\/\./.test(u)), []); assert.equal(await A.locator('.star').count(), 0);
-assert.ok(await A.evaluate(() => { const t = document.querySelector('main').children; return t[0].id === 'top' && t[1].id === 'joinForm'; })); await large(A); await pic(A, 'compte-menu-sans');
+assert.ok(await A.evaluate(() => { const t = [...document.querySelector('main').children].filter(e => !e.hidden); return t[0].id === 'top' && t[1].id === 'joinForm'; })); await large(A); await pic(A, 'compte-menu-sans');
 await A.tap('#me'); await A.waitForURL('**/compte/'); await plein(A, 'compte-creer');
 await A.fill('#id', 'Zo'); await A.fill('#mdp', MDP); await A.tap('#go'); await msg(A, '#login', '3 à 20');
 await A.fill('#id', 'Léo_7'); await A.fill('#mdp', 'court'); await A.tap('#go'); await msg(A, '#login', '8 caractères'); assert.equal(await A.inputValue('#id'), 'leo_7');

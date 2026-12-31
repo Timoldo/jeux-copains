@@ -27,10 +27,19 @@ await non(maj({ ['rooms/' + code(0)]: salon, ['rooms/' + code(1)]: salon, 'garde
 // un texte à la place d'une liste : refusé, sinon il pourrait remplir la base
 const gros = o => maj({ ['rooms/' + code(0)]: { ...salon, ...o }, 'garde/n': INC, 'garde/c': code(0) }); for (const o of [{ rounds: 'x' }, { rounds: { 0: 'x' } }, { rounds: { 0: { moves: 'x' } } }, { rounds: { 0: { setup: 'x' } } }, { players: 'x' }, { say: 'x' }, { want: 'x' }, { presence: 'x' }, { magie: 'x' }, { autre: 1 }]) await non(gros(o), JSON.stringify(o));
 for (let i = 5; i < 30; i++) await oui(suite(code(i)), 'salon ' + i); await non(suite(code(40)), 'le 31e');
-const X = await tel('X', 'iPhone SE'), creer = async () => { await X.goto(U + 'othello/'); await X.tap('#goFriend'); await X.fill('#name', 'Zoé'); await X.tap('#create'); };
+const X = await tel('X', 'iPhone SE'), creer = async () => { await X.goto(U); await X.evaluate(() => localStorage.clear()); await X.goto(U + 'othello/'); await X.tap('#goFriend'); await X.fill('#name', 'Zoé'); await X.tap('#create'); };
 await creer(); await X.waitForFunction(() => /dix minutes/.test(document.getElementById('friend').textContent)); // message clair ; les parties en cours continuent
 { const { P, code: c } = codes[0], s = (await lire('rooms/' + c)).starter; await P[1 - s].locator('#cols button').nth(2).tap(); await P[s].waitForFunction(() => document.querySelectorAll('#discs svg').length >= 2); }
 await forcer('garde/t', Date.now() - 601000); await creer(); await X.waitForSelector('#lobby:not([hidden])'); assert.equal((await lire('garde')).n, 1, 'nouvelle tranche');
+
+/* ---------- codes courts ---------- */
+{ const C = await lire('codes'); assert.equal(Object.keys(C).length, 6); assert.ok(Object.keys(C).every(c => c.length === 1)); assert.equal(new Set(Object.values(C).map(x => x.r)).size, 6);
+  const pris = Object.keys(C)[0], [libre, autre] = [...'ABCDEFGHJKMNPQRSTUVWXYZ23456789'].filter(c => !C[c]), neufSalon = (i, c, o = {}) => suiteAvec(i, { ['codes/' + c]: { r: code(i), t: NOW, ...o } }, c), suiteAvec = (i, plus, court) => maj({ ['rooms/' + code(i)]: { ...salon, court }, 'garde/n': INC, 'garde/c': code(i), ...plus });
+  await non(neufSalon(60, pris), 'code encore utilisé'); await non(maj({ ['codes/' + libre]: { r: codes[0].code, t: NOW } }), 'sans créer de partie'); await non(neufSalon(60, 'O')); await non(neufSalon(60, 'ABC')); await non(neufSalon(60, libre, { t: 5 })); await non(neufSalon(60, libre, { x: 1 }));
+  await non(suiteAvec(60, { ['codes/' + libre]: { r: code(60), t: NOW }, ['codes/' + autre]: { r: code(60), t: NOW } }, libre), 'deux codes pour une partie'); await non(maj({ ['codes/' + pris]: null })); await oui(neufSalon(60, libre));
+  await forcer(`codes/${pris}/t`, Date.now() - 1201000); await oui(neufSalon(61, pris), 'libéré après vingt minutes');
+  // tout est pris : deux caractères
+  const plein = Object.fromEntries([...'ABCDEFGHJKMNPQRSTUVWXYZ23456789'].map(c => [c, { r: 'ZZZZZ', t: Date.now() }])); await forcer('codes', plein); await creer(); await X.waitForSelector('#lobby:not([hidden])'); assert.match(await X.textContent('#roomCode'), /^[A-Z2-9]{2}$/); }
 
 /* ---------- 50 comptes ---------- */
 const K = 'a'.repeat(43), neuf = (id, plus = { 'nombre/n': INC, 'nombre/id': id }) => maj({ ['cles/' + id]: K, ['preuves/' + id]: K + '.1', ['comptes/' + id]: { cree: NOW, jeu: 'Zoé', avatar: 'chat-1', prefs: { style: 'seance', son: true, vib: false } }, ...plus });

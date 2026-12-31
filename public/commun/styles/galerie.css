@@ -34,7 +34,7 @@ nav em{background:var(--fort);color:var(--surfort);font-weight:650;font-size:13p
 .card:has(em){order:-1}/* les parties en cours d'abord */
 main:not(.screen) .star{background:#141515b8;color:#fff;width:44px;height:44px;border-radius:50%;box-shadow:none}
 main:not(.screen) section,main:not(.screen) #login{background:var(--panneau);box-shadow:inset 0 0 0 1px #e3e5e2}
-main:not(.screen) :is(#msg,.msg){color:#b3260f}main:not(.screen) .msg.ok{color:#1c6b36}main:not(.screen) .note{background:var(--bloc);color:var(--texte)}
+main:not(.screen) :is(#msg,.msg){color:#b3260f}main:not(.screen) :is(#msg,.msg).ok{color:#1c6b36}main:not(.screen) .note{background:var(--bloc);color:var(--texte)}
 main:not(.screen) :is(#change,.light){background:none;color:var(--texte);box-shadow:inset 0 0 0 1.500px var(--doux)}main:not(.screen) .risk{background:#c5321f;color:#fff}
 #install{background:none!important;color:var(--texte)!important;box-shadow:inset 0 0 0 1.500px var(--doux)}
 main:not(.screen) #tabs{background:var(--bloc);border-radius:28px}main:not(.screen) #tabs button{background:none;color:var(--texte)}main:not(.screen) #tabs [aria-pressed=true]{background:var(--onglet)}
@@ -51,3 +51,5 @@ main:not(.screen) :is(#favs,#styles) button{background:var(--bloc);color:var(--t
 #cover .btn{background:#ffffff24;color:#fff}#cover .btn.main{background:#fff;color:#17191c}
 #outils img{aspect-ratio:3/2}
 #setup .chips input::placeholder{color:var(--doux)}
+/* amis */
+#amis{background:var(--bloc);box-shadow:none}main:not(.screen) #invits li{background:var(--bloc);color:var(--texte)}main:not(.screen) .gros{border-radius:26px;background:var(--fort);color:var(--surfort)}#pals .btn{background:var(--bloc);color:var(--texte)}

@@ -4,7 +4,7 @@ import { replay, finie } from '../public/front/regles.js';
 import { open, close, read, put, phone, pic, until, errors, URL_JEUX } from './outils.mjs';
 await open(); const NAMES = ['Alex', 'Sam', 'Maximilien-Le'], P = [await phone('A', 'iPhone SE'), await phone('B', 'Pixel 7'), await phone('C', 'iPhone SE')], [A, B, C] = P, U = URL_JEUX + 'front/';
 const says = (p, t) => p.waitForFunction(t => document.getElementById('status').textContent.includes(t), t), fits = async p => assert.ok(await p.evaluate(() => document.getElementById('act').getBoundingClientRect().bottom <= innerHeight + 1 && document.documentElement.scrollWidth <= innerWidth), 'tout tient à l’écran');
-await A.goto(U); await pic(A, 'front-accueil'); await A.tap('#goFriend'); await A.fill('#name', NAMES[0]); await A.tap('#create'); await A.waitForSelector('#lobby:not([hidden])'); const code = await A.textContent('#roomCode');
+await A.goto(U); await pic(A, 'front-accueil'); await A.tap('#goFriend'); await A.fill('#name', NAMES[0]); await A.tap('#create'); await A.waitForSelector('#lobby:not([hidden])'); const code = await A.getAttribute('#roomCode', 'data-code');
 for (const i of [1, 2]) { const p = P[i]; await p.goto(U + '#' + code); await p.fill('#name', NAMES[i]); await p.tap('#join'); await p.waitForSelector('#lobby:not([hidden])'); }
 await A.waitForFunction(() => document.getElementById('launch').textContent === 'Commencer à 3'); const starter = await read(`rooms/${code}/starter`); await A.tap('#launch'); for (const p of P) await p.waitForSelector('#game:not([hidden])');
 const state = async r => { const d = await read('rooms/' + code); return replay(3, `${code}-${r}`, (d.starter + r) % 3, Object.values(d.rounds?.[r]?.moves || {})); }, more = async (r, c) => until(async () => (await state(r)).count > c), next = async (r, f) => { const c = (await state(r)).count; await f(); await more(r, c); return state(r); };
@@ -30,7 +30,7 @@ for (const p of P) await p.goto('about:blank');
 const D = await phone('D', 'iPhone SE');
 // huit joueurs sur le plus petit écran
 { const n = ['Alex', 'Wilhelmine-Rose', 'Sam', 'Inès', 'Oumar', 'Zoé', 'Paul', 'Ève']; await D.goto(U);
-  await D.tap('#goFriend'); await D.fill('#name', 'Alex'); await D.tap('#create'); await D.waitForSelector('#lobby:not([hidden])'); const code8 = await D.textContent('#roomCode'); for (let i = 1; i < 8; i++) { await put(`rooms/${code8}/players/${i}`, { id: 'x' + i, name: n[i].slice(0, 14) }); await put(`rooms/${code8}/presence/${i}`, 'on'); }
+  await D.tap('#goFriend'); await D.fill('#name', 'Alex'); await D.tap('#create'); await D.waitForSelector('#lobby:not([hidden])'); const code8 = await D.getAttribute('#roomCode', 'data-code'); for (let i = 1; i < 8; i++) { await put(`rooms/${code8}/players/${i}`, { id: 'x' + i, name: n[i].slice(0, 14) }); await put(`rooms/${code8}/presence/${i}`, 'on'); }
   await D.waitForFunction(() => document.getElementById('launch').textContent === 'Commencer à 8'); await D.tap('#launch'); await D.waitForSelector('#begin'); await D.click('.sets >> text="Contes et légendes"'); await D.tap('#begin'); await D.waitForSelector('#heads.many'); await fits(D); await pic(D, 'front-huit'); await D.tap('#quit'); await D.click('#sheetBtns >> text=Quitter'); await D.waitForSelector('#home:not([hidden])'); }
 // un seul téléphone, sur le front
 const lean = (b, g) => D.evaluate(([b, g]) => dispatchEvent(new DeviceOrientationEvent('deviceorientation', { alpha: 0, beta: b, gamma: g })), [b, g]);

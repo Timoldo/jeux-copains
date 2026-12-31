@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Mes amis</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f6b52e">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../icons/180.png">
+<link rel="icon" href="../icons/192.png">
+<link rel="stylesheet" href="../menu.css">
+<link rel="stylesheet" href="../compte/style.css">
+<link rel="stylesheet" href="style.css">
+<script src="../commun/style.js"></script>
+</head>
+<body>
+<main>
+  <a id="back" href="../"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Tous les jeux</a>
+  <h1>Mes amis</h1>
+  <p id="info" role="status" hidden></p>
+  <section id="sans" hidden>
+    <p>Avec un compte, tu ajoutes tes amis, tu fais des groupes et tu les invites à jouer en un geste.</p>
+    <a class="gros" href="../compte/">Créer un compte ou me connecter</a>
+  </section>
+  <div id="avec" hidden>
+    <section id="pourMoi" hidden><h2>Pour toi</h2><ul id="recu" class="liste"></ul></section>
+    <section id="cloche" hidden>
+      <p>Reçois les invitations et « à toi de jouer » même quand tu regardes autre chose.</p>
+      <button id="activer">Activer les notifications</button>
+    </section>
+    <section>
+      <h2>Amis</h2>
+      <ul id="lesAmis" class="liste"></ul>
+      <p id="attente"></p>
+      <form id="ajout" novalidate>
+        <label for="qui">Ajouter un ami avec son identifiant</label>
+        <div><input id="qui" maxlength="21" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="zoe_9"><button>Ajouter</button></div>
+        <p class="msg" role="alert"></p>
+      </form>
+    </section>
+    <section>
+      <h2>Mon lien d'ami</h2>
+      <p>Ton identifiant : <strong id="ident"></strong></p>
+      <div id="qr" role="img" aria-label="QR code pour m'ajouter en ami"></div>
+      <button id="partager" class="light">Envoyer mon lien</button>
+    </section>
+    <section>
+      <h2>Groupes</h2>
+      <div id="groupes"></div>
+      <form id="nouveau" novalidate>
+        <label for="nom">Créer un groupe</label>
+        <div><input id="nom" maxlength="20" autocomplete="off" placeholder="Soirée du vendredi"><button>Créer</button></div>
+        <p class="msg" role="alert"></p>
+      </form>
+    </section>
+  </div>
+  <dialog id="choix" aria-labelledby="choixT"><h2 id="choixT"></h2><p id="choixP"></p><div id="choixL"></div><button id="choixF" class="light">Fermer</button></dialog>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>

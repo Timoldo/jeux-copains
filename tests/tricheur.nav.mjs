@@ -9,7 +9,7 @@ assert.equal(await anon('rooms', undefined, 'GET'), 401); assert.equal(await ano
 assert.equal(await anon(`rooms/${code}/players/0/name`, 'Zut'), 401); assert.equal(await anon(`rooms/${code}/magie`, { n: 1 }), 401); assert.equal(await anon('admin/proof', { k: 'faux', at: { '.sv': 'timestamp' } }), 401);
 assert.equal(await anon('', { [`rooms/${code}/starter`]: 1, 'admin/proof': { k: 'faux', at: { '.sv': 'timestamp' } } }, 'PATCH'), 401);
 await X.goto(`${U}puissance-4/#triche=${code}.0`); await X.waitForURL(U); await X.goto(U + 'tricheur/'); await X.waitForURL(U);
-await X.fill('#code', 'mauvais secret'); await X.tap('#join'); await X.waitForFunction(() => document.getElementById('msg').textContent.includes('5 caractères'));
+await X.fill('#code', 'mauvais secret'); await X.tap('#join'); await X.waitForFunction(() => document.getElementById('msg').textContent.includes('une lettre ou un chiffre'));
 await X.fill('#code', '  C’est un  ESSAI '); await X.tap('#join'); await X.waitForURL('**/tricheur/');
 const look = async (c, name) => { await X.goto(U + 'tricheur/'); await X.locator('article', { hasText: c }).locator('button', { hasText: name }).tap(); await X.waitForSelector('#mask'); await X.waitForSelector('#game:not([hidden])'); };
 const act = async t => { await X.tap('#mask'); await X.locator('#cheatBody button', { hasText: t }).first().tap(); };
@@ -44,7 +44,7 @@ await other('bataille', async () => { for (const p of P) await p.tap('#ready'); 
 await other('qui-est-ce', async () => {}, 'setup', 'Changer le personnage de', v => +v < 24);
 await other('laser', async () => { for (const p of P) await p.tap('#right'); }, 'setup', 'Mélanger les cristaux de', mine);
 // dessin : l'écran du dessinateur suit son trait ; annuler retire le trait entier partout
-await A.goto(U + 'dessin/'); await A.tap('#goFriend'); await A.tap('#create'); await A.waitForSelector('#lobby:not([hidden])'); const dc = await A.textContent('#roomCode');
+await A.goto(U + 'dessin/'); await A.tap('#goFriend'); await A.tap('#create'); await A.waitForSelector('#lobby:not([hidden])'); const dc = await A.getAttribute('#roomCode', 'data-code');
 await B.goto(U + 'dessin/#' + dc); await B.tap('#join'); await A.waitForSelector('#launch:enabled'); await A.tap('#launch'); for (const p of P) await p.waitForSelector('#game:not([hidden])');
 s = (await read('rooms/' + dc)).starter; await P[s].locator('#cover .btn').first().tap(); await P[s].waitForSelector('#tools:not([hidden])');
 await look(dc, ['Alex', 'Sam'][s]);

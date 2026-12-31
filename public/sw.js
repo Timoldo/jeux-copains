@@ -10,6 +10,15 @@ self.addEventListener('activate', e => e.waitUntil((async () => {
   for (const k of await caches.keys()) if (k === 'bataille-1') await caches.delete(k); // ancien nom
   await self.clients.claim();
 })()));
+// notification touchée : on revient sur la page de la partie, ou on ouvre l'invitation
+self.addEventListener('notificationclick', e => {
+  e.notification.close(); const url = e.notification.data?.url || self.registration.scope, page = u => u.split('#')[0];
+  e.waitUntil((async () => {
+    const l = await self.clients.matchAll({ type: 'window', includeUncontrolled: true }), c = l.find(x => page(x.url) === page(url)) || l[0];
+    if (!c) return self.clients.openWindow(url);
+    try { await c.focus(); if (url.includes('#') || page(c.url) !== page(url)) await c.navigate(url); } catch { await self.clients.openWindow(url); }
+  })());
+});
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
   e.respondWith(fetch(e.request).then(r => {

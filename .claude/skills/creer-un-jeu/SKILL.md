@@ -46,6 +46,7 @@ Exemple plus riche (placement caché, glisser-déposer, effets) : `public/batail
 - `resultat(gagne)` : à appeler à la fin de chaque partie, sur chaque téléphone, avant toute attente : `true`, `false` ou `null` (égalité). Compte les victoires du joueur connecté à son compte (`compte.js`), une seule fois par manche même après un rechargement ; sans compte, ne fait rien. En solo, `record()` de `solo.js` l'appelle déjà.
 - `passe.js` : partie sur un seul téléphone (bouton `id="local"`, à prévoir pour tout jeu à plusieurs). `equipe(min, max, noms => …)` demande qui joue ; `await passer(nom, dit)` cache l'écran jusqu'à « C'est moi » quand le jeu a des secrets. La partie se range sous la clé `bot` avec `local: true`, et `resultat` n'est pas appelé. Modèle court : `public/mastermind/app.js` ; tests dans `tests/un-telephone.nav.mjs`.
 - `fx.js` : `play('tap'|'turn'|'hit'|'splash'|'sunk'|'fire'|'win'|'lose')`, `boom`, `splash`, `shoot`. Ajoute des sons dans `SOUNDS`.
+- Notifications et invitations d'amis : automatiques. `say('À toi…')` prévient le joueur qui regarde autre chose : commence donc le texte de son tour par « À toi ».
 - La page doit garder les identifiants `home`, `game`, `bar`, `status`, `resume`, `goFriend`.
 - La partie contre l'ordinateur est enregistrée sous la clé `bot` de son `store`, et effacée à la fin.
 

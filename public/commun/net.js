@@ -5,6 +5,7 @@ import { DATABASE_URL } from './config.js';
 const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // sans I, L, O, 0, 1
 const FIRST = 'bataille'; // ses salons ne portent pas de champ `game`
 const SALONS = 30; // comme dans database.rules.json
+const FRAICHEUR = 1200000; // un code court resservira après vingt minutes, comme dans database.rules.json
 let fb, db;
 
 export const configured = () => !!DATABASE_URL;
@@ -22,23 +23,41 @@ export async function base() { await open(); return { fb, db, limit }; }
 // jamais tout en chiffres : Firebase classerait ce salon à part, hors de la liste du tricheur
 const newCode = () => { for (;;) { const c = Array.from(crypto.getRandomValues(new Uint32Array(5)), n => LETTERS[n % LETTERS.length]).join(''); if (/[A-Z]/.test(c)) return c; } };
 
+// Code court à dire à voix haute : un caractère, deux si tous sont pris. C'est un raccourci vers le vrai code (codes/<court> = { r, t }) ; liens et QR code gardent le vrai.
+const heure = async () => Date.now() + (await limit(fb.get(fb.ref(db, '.info/serverTimeOffset'))).then(s => s.val() || 0, () => 0)); // celle du serveur
+async function court(perdu) {
+  const pris = await limit(fb.get(fb.ref(db, 'codes'))).then(s => s.val() || {}, () => null); if (!pris) return ''; // anciennes règles : code long
+  const vieux = await heure() - FRAICHEUR - 5000, L = [...LETTERS], t = c => pris[c]?.t || 0;
+  // au hasard parmi les libres, pour que deux créateurs ne visent pas le même ; s'il a quand même été pris plusieurs fois, deux caractères
+  const deux = L.flatMap(a => L.map(b => a + b)); for (const l of perdu > 2 ? [deux] : [L, deux]) { const libres = l.filter(c => t(c) < vieux); if (libres.length) return libres[Math.floor(Math.random() * libres.length)]; }
+  return '';
+}
+export const bonCode = t => /^([A-Z0-9]{1,2}|[A-Z0-9]{5})$/.test(t);
+// une seconde au moins entre deux essais de code, même en changeant de page
+async function souffler() { let d = 0; try { d = +localStorage.getItem('bn-essai') || 0; } catch { /* navigation privée */ } const n = Math.max(Date.now(), Math.min(d + 1000, Date.now() + 1000)); try { localStorage.setItem('bn-essai', n); } catch { /* idem */ } await new Promise(r => setTimeout(r, n - Date.now())); }
+// vrai code d'une partie à partir de ce qu'on a tapé ; lève 'absent'
+export async function trouver(code) {
+  await souffler(); if (code.length === 5) return code; await open();
+  const r = (await limit(fb.get(fb.ref(db, `codes/${code}/r`))).catch(e => { if (/permission/i.test(`${e.code} ${e.message}`)) return null; throw e; }))?.val(); if (!r) throw new Error('absent'); return r;
+}
+
 // a : avatar du compte, facultatif. S'il est refusé (anciennes règles Firebase), on joue sans.
 export async function createRoom(id, name, game, a) {
   await open();
   // Frein contre les abus : garde = { t: début, n: salons créés, c: dernier code }, 30 salons au plus par tranche de dix minutes pour tout le site.
   const frein = () => limit(fb.get(fb.ref(db, 'garde'))).then(s => s.val() || {}, e => { if (/permission/i.test(`${e.code} ${e.message}`)) return null; throw e; }); // null : anciennes règles
-  let g = await frein(), suite = !!g?.t; // suite : la tranche en cours continue ; sinon on en ouvre une
+  let g = await frein(), suite = !!g?.t; // suite : la tranche en cours continue ; sinon on en ouvre une (au premier essai, l'horloge n'est pas encore sûre)
   for (let t = 0; ; t++) {
-    const code = newCode(), all = { ['rooms/' + code]: {
+    const code = newCode(), bref = await court(t), all = { ['rooms/' + code]: {
       createdAt: fb.serverTimestamp(), starter: Math.random() < 0.5 ? 0 : 1, players: { 0: { id, name, ...(a && (g || !t) && { a }) } },
-      ...(game !== FIRST && { game }),
-    } };
+      ...(game !== FIRST && { game }), ...(bref && { court: bref }),
+    }, ...(bref && { ['codes/' + bref]: { r: code, t: fb.serverTimestamp() } }) };
     if (g) Object.assign(all, suite ? { 'garde/n': fb.increment(1), 'garde/c': code } : { garde: { t: fb.serverTimestamp(), n: 1, c: code } });
     try { await limit(fb.update(fb.ref(db), all)); return { code, me: 0 }; }
     catch (e) {
       if (e.message === 'timeout') throw e;
-      if (t >= 3) throw g?.n >= SALONS ? new Error('trop') : e;
-      if (g) { suite = !suite; if (t) g = await frein() || g; } // tranche finie, ou ouverte par un autre au même instant
+      if (t >= 5 || (t && g?.n >= SALONS && suite)) throw g?.n >= SALONS ? new Error('trop') : e;
+      if (g) { g = await frein() || g; suite = !!g.t && await heure() - g.t < 600000; } // tranche finie, ou ouverte par un autre au même instant ; ou code court pris entre-temps
     }
   }
 }
