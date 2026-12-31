@@ -1,0 +1,53 @@
+/* Design « Galerie ». Chargé par style.js après les styles de la page : même force de sélecteur, c'est donc lui qui gagne.
+   Il change ce qui est commun (polices, accueils, boutons, panneaux, menu) ; chaque plateau de jeu garde ses couleurs. */
+@font-face{font-family:Stencil;src:url(../fonts/hanken.woff2) format("woff2");font-weight:750;font-display:swap}
+@font-face{font-family:Saira;src:url(../fonts/hanken.woff2) format("woff2");font-weight:100 900;font-display:swap}
+:root{--fond:#fff;--texte:#17191c;--doux:#5d6369;--bloc:#f0f1ef;--bloc2:#e3e5e2;--fort:#17191c;--surfort:#fff}
+/* écrans hors du plateau */
+#home,#friend,#equipe,main#names,#setup,#passe{--sea:var(--fond);--deep:var(--bloc);background:var(--fond);color:var(--texte)}
+h1,h2{letter-spacing:-.03em}h1{font-size:clamp(34px,10vw,50px);line-height:1.05}#home h1{font-size:clamp(32px,9.500vw,46px)}
+#home .menu p,#equipe p,#qrText{color:var(--doux)}hr{border-top:1px solid var(--bloc2)}
+.btn,.btn.main{border-radius:26px;box-shadow:none}.btn{background:var(--bloc);color:var(--texte);transition:transform .12s ease-out,background .12s}.btn.main{background:var(--fort);color:var(--surfort)}
+:is(#game,#guests,#prep,#score,#tilt,#play) .btn{background:color-mix(in srgb,currentColor 16%,transparent);color:inherit}:is(#game,#guests,#prep,#score,#tilt,#play) .btn.main{background:#fff;color:#17191c}
+.btn:active{transform:scale(.97)}
+#friend .form input,#equipe input,main#names input{background:var(--bloc);color:var(--texte);border-radius:16px}#friend .form input::placeholder,#equipe input::placeholder,main#names input::placeholder{color:var(--doux)}
+#lobbyList li{background:var(--bloc);color:var(--texte)}
+.screen{animation-duration:.2s}#status,h3{letter-spacing:-.015em}
+#home :focus-visible,#friend :focus-visible,#equipe :focus-visible,main#names :focus-visible,#passe :focus-visible,#sheet :focus-visible,#rules :focus-visible{outline-color:var(--texte)}
+/* panneaux */
+#shade,#rules{background:#0009}
+#sheet,#rules>div{background:var(--panneau);color:var(--texte);border-radius:26px 26px 0 0;animation:up .24s cubic-bezier(.2,.8,.3,1)}
+:root{--panneau:#fff}
+#sheet .btn{background:var(--bloc2);color:var(--texte)}#sheet .btn.main{background:var(--fort);color:var(--surfort)}
+/* menu et compte */
+main:not(.screen){--ink:var(--texte);--sun:var(--fond)}body:has(>main:not(.screen)){background:var(--fond);color:var(--texte)}
+main:not(.screen) h1{font-size:clamp(28px,8vw,40px);font-weight:750}main:not(.screen) h2{font-size:22px;font-weight:700;letter-spacing:-.02em}
+main:not(.screen) button{border-radius:26px;background:var(--fort);color:var(--surfort);transition:transform .12s ease-out}main:not(.screen) button:active{transform:scale(.97)}
+main:not(.screen) input:not([type=checkbox]){background:var(--bloc);color:var(--texte);border-radius:26px;padding-inline:20px;box-shadow:none}main:not(.screen) input::placeholder{color:var(--doux)}
+#jump a{box-shadow:none;background:var(--bloc);border-radius:24px;font-weight:600}
+#me{background:var(--bloc);box-shadow:none}#me svg{fill:var(--doux)}
+#games,#solo{grid-template-columns:repeat(auto-fill,minmax(min(46%,220px),1fr));gap:22px 14px}
+nav a,nav a:active{background:none;box-shadow:none;border-radius:0;overflow:visible}nav a:active{transform:scale(.98)}
+nav img{border-radius:18px;aspect-ratio:1}#games span,#solo span,#outils span{padding:9px 0 0;font-size:14.500px;line-height:1.35;color:var(--doux)}
+#games strong,#solo strong,#outils strong{font-size:17px;font-weight:650;color:var(--texte);letter-spacing:-.01em;margin-bottom:1px}
+nav em{background:var(--fort);color:var(--surfort);font-weight:650;font-size:13px;margin-top:6px}
+.card:has(em){order:-1}/* les parties en cours d'abord */
+main:not(.screen) .star{background:#141515b8;color:#fff;width:44px;height:44px;border-radius:50%;box-shadow:none}
+main:not(.screen) section,main:not(.screen) #login{background:var(--panneau);box-shadow:inset 0 0 0 1px #e3e5e2}
+main:not(.screen) :is(#msg,.msg){color:#b3260f}main:not(.screen) .msg.ok{color:#1c6b36}main:not(.screen) .note{background:var(--bloc);color:var(--texte)}
+main:not(.screen) :is(#change,.light){background:none;color:var(--texte);box-shadow:inset 0 0 0 1.500px var(--doux)}main:not(.screen) .risk{background:#c5321f;color:#fff}
+#install{background:none!important;color:var(--texte)!important;box-shadow:inset 0 0 0 1.500px var(--doux)}
+main:not(.screen) #tabs{background:var(--bloc);border-radius:28px}main:not(.screen) #tabs button{background:none;color:var(--texte)}main:not(.screen) #tabs [aria-pressed=true]{background:var(--onglet)}
+:root{--onglet:#fff}
+main:not(.screen) :is(#face,#faces button,#colors button){background:none}main:not(.screen) #faces [aria-pressed=true]{box-shadow:0 0 0 3px var(--panneau),0 0 0 6px var(--texte)}main:not(.screen) #colors [aria-pressed=true] i{box-shadow:0 0 0 3px var(--panneau),0 0 0 6px var(--texte)}
+main:not(.screen) :is(#totals div,#info){background:var(--bloc);color:var(--texte)}main:not(.screen) #stats li{border-color:var(--bloc2)}
+main:not(.screen) :is(#favs,#styles) button{background:var(--bloc);color:var(--texte)}main:not(.screen) #favs [aria-pressed=true]{background:var(--fort);color:var(--surfort)}main:not(.screen) #styles button{border-radius:16px}
+/* solitaires à billes, points : mêmes boutons */
+#tools .btn{border-radius:24px}
+.scene{width:calc(100% - 32px);margin:max(16px,env(safe-area-inset-top,0px)) 16px 18px;border-radius:24px}
+#joinForm div{border:1px solid #cfd2ce;border-radius:29px;padding:4px;box-shadow:0 2px 8px #17191c12}main #joinForm input:not([type=checkbox]){background:none;height:48px}main #joinForm button{height:48px}
+#game #cover .btn,#game #cover .btn.main{background:#17191c;color:#fff}
+/* compteur de points : panneau bleu nuit */
+#cover .btn{background:#ffffff24;color:#fff}#cover .btn.main{background:#fff;color:#17191c}
+#outils img{aspect-ratio:3/2}
+#setup .chips input::placeholder{color:var(--doux)}

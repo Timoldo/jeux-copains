@@ -32,3 +32,4 @@ h2{margin:8px 0 -8px;font-size:28px;font-weight:850;line-height:1.1;scroll-margi
 #me{flex:none;width:56px;height:56px;border-radius:50%;overflow:hidden;background:var(--ink);box-shadow:0 0 0 3px var(--ink)}#me svg{display:block;fill:var(--sun)}
 .card{position:relative}.star{position:absolute;right:8px;top:8px;width:46px;height:46px;padding:10px;border-radius:50%;background:#fffffff0;color:var(--ink);box-shadow:0 2px 6px #0005}
 .star svg{display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}.star[aria-pressed=true] svg{fill:#ffc21a}
+#pref{align-self:start;color:inherit;font-weight:700;padding:10px 0;text-underline-offset:4px}

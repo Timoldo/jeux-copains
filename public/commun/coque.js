@@ -2,7 +2,7 @@
 // Un jeu appelle start({...}) et ne s'occupe que de ses règles et de son affichage.
 import * as fx from './fx.js';
 import * as net from './net.js';
-import { moi, compter, vider } from './compte.js';
+import { moi, compter, vider, regler } from './compte.js';
 
 export const $ = id => document.getElementById(id);
 export const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -124,7 +124,7 @@ async function connect(action) {
   catch (e) {
     console.warn(e);
     if (e.message === 'absent') game.store.set('room', null);
-    friendMsg({ absent: 'Aucune partie avec ce code. Vérifie-le avec ton ami.', commence: 'Cette partie a déjà commencé. Demande une nouvelle invitation.', complet: 'Cette partie est déjà complète.', autre: 'Ce code est pour un autre jeu. Entre-le dans le menu « Tous les jeux ».' }[e.message] || 'Connexion impossible. Vérifie ton réseau et réessaie.');
+    friendMsg({ absent: 'Aucune partie avec ce code. Vérifie-le avec ton ami.', commence: 'Cette partie a déjà commencé. Demande une nouvelle invitation.', complet: 'Cette partie est déjà complète.', trop: 'Trop de parties viennent d’être créées sur le site. Réessaie dans dix minutes, ou jouez sur un seul téléphone.', autre: 'Ce code est pour un autre jeu. Entre-le dans le menu « Tous les jeux ».' }[e.message] || 'Connexion impossible. Vérifie ton réseau et réessaie.');
   }
   $('create').disabled = $('join').disabled = false;
 }
@@ -236,7 +236,7 @@ export function start(g) {
   $('resume').onclick = resume;
   let muted = !!shared.get('mute');
   const draw = () => { fx.setMuted(muted); $('sound').querySelector('.on').style.display = muted ? 'none' : ''; $('sound').querySelector('.off').style.display = muted ? '' : 'none'; $('sound').setAttribute('aria-pressed', !muted); };
-  $('sound').onclick = () => { muted = !muted; shared.set('mute', muted); draw(); }; draw();
+  $('sound').onclick = () => { muted = !muted; regler('son', !muted); draw(); }; draw();
   addEventListener('pointerdown', fx.unlock, true); addEventListener('pointerup', fx.unlock, true);
   if (spy) {
     import('./triche.js').then(async t => { if (await t.allowed()) { enter(spy); t.panel(); } else location.replace('../'); }); return;

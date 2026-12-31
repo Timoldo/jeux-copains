@@ -4,6 +4,7 @@
 import { DATABASE_URL } from './config.js';
 const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // sans I, L, O, 0, 1
 const FIRST = 'bataille'; // ses salons ne portent pas de champ `game`
+const SALONS = 30; // comme dans database.rules.json
 let fb, db;
 
 export const configured = () => !!DATABASE_URL;
@@ -24,15 +25,21 @@ const newCode = () => { for (;;) { const c = Array.from(crypto.getRandomValues(n
 // a : avatar du compte, facultatif. S'il est refusé (anciennes règles Firebase), on joue sans.
 export async function createRoom(id, name, game, a) {
   await open();
+  // Frein contre les abus : garde = { t: début, n: salons créés, c: dernier code }, 30 salons au plus par tranche de dix minutes pour tout le site.
+  const frein = () => limit(fb.get(fb.ref(db, 'garde'))).then(s => s.val() || {}, e => { if (/permission/i.test(`${e.code} ${e.message}`)) return null; throw e; }); // null : anciennes règles
+  let g = await frein(), suite = !!g?.t; // suite : la tranche en cours continue ; sinon on en ouvre une
   for (let t = 0; ; t++) {
-    const code = newCode();
-    try {
-      await limit(fb.set(fb.ref(db, 'rooms/' + code), {
-        createdAt: fb.serverTimestamp(), starter: Math.random() < 0.5 ? 0 : 1, players: { 0: { id, name, ...(a && !t && { a }) } },
-        ...(game !== FIRST && { game }),
-      }));
-      return { code, me: 0 };
-    } catch (e) { if (t >= 2 || e.message === 'timeout') throw e; }
+    const code = newCode(), all = { ['rooms/' + code]: {
+      createdAt: fb.serverTimestamp(), starter: Math.random() < 0.5 ? 0 : 1, players: { 0: { id, name, ...(a && (g || !t) && { a }) } },
+      ...(game !== FIRST && { game }),
+    } };
+    if (g) Object.assign(all, suite ? { 'garde/n': fb.increment(1), 'garde/c': code } : { garde: { t: fb.serverTimestamp(), n: 1, c: code } });
+    try { await limit(fb.update(fb.ref(db), all)); return { code, me: 0 }; }
+    catch (e) {
+      if (e.message === 'timeout') throw e;
+      if (t >= 3) throw g?.n >= SALONS ? new Error('trop') : e;
+      if (g) { suite = !suite; if (t) g = await frein() || g; } // tranche finie, ou ouverte par un autre au même instant
+    }
   }
 }
 

@@ -13,11 +13,11 @@ const OK = 200, NON = 401, non = async (p, quoi) => assert.equal(await p, NON, q
 
 /* ---------- les règles, sans passer par le site ---------- */
 {
-  const profil = { cree: NOW, jeu: 'Zoé', avatar: 'chat-1' }, neuf = (id, k = K, p = profil, proof = `${k}.1`) => maj({ [`cles/${id}`]: k, [`preuves/${id}`]: proof, [`comptes/${id}`]: p });
+  const profil = { cree: NOW, jeu: 'Zoé', avatar: 'chat-1' }, neuf = (id, k = K, p = profil, proof = `${k}.1`) => maj({ [`cles/${id}`]: k, [`preuves/${id}`]: proof, [`comptes/${id}`]: p, 'nombre/n': INC, 'nombre/id': id }), MOINS = { 'nombre/n': { '.sv': { increment: -1 } }, 'nombre/id': 'zoe' };
   await oui(anon('version', undefined, 'GET'));
   // création refusée si elle est incomplète ou mal formée
   await non(neuf('ab'), 'id court'); await non(neuf('Zoé'), 'id avec accent'); await non(neuf('zoe', ''), 'clé vide'); await non(neuf('zoe', 'court'), 'clé courte'); await non(neuf('zoe', K, profil, `${K2}.1`), 'preuve fausse');
-  for (const p of [null, { ...profil, cree: 5 }, { ...profil, jeu: '' }, { ...profil, jeu: 'x'.repeat(15) }, { ...profil, jeu: 3 }, { ...profil, avatar: '<svg>' }, { ...profil, nom: 'x'.repeat(41) }, { ...profil, prenom: true }, { ...profil, photo: 'x' }, { jeu: 'Zoé', avatar: 'chat-1' }, { ...profil, favoris: { 'a b': true } }, { ...profil, favoris: { dekal: 'x' } }, { ...profil, stats: { dekal: { v: -1 } } }, { ...profil, stats: { dekal: { v: 'x' } } }, { ...profil, stats: { dekal: { z: 1 } } }, { ...profil, faits: { 'ABCDE-0': 5 } }]) await non(neuf('zoe', K, p), JSON.stringify(p));
+  for (const p of [null, { ...profil, cree: 5 }, { ...profil, jeu: '' }, { ...profil, jeu: 'x'.repeat(15) }, { ...profil, jeu: 3 }, { ...profil, avatar: '<svg>' }, { ...profil, nom: 'x'.repeat(41) }, { ...profil, prenom: true }, { ...profil, photo: 'x' }, { jeu: 'Zoé', avatar: 'chat-1' }, { ...profil, favoris: { 'a b': true } }, { ...profil, favoris: { dekal: 'x' } }, { ...profil, stats: { dekal: { v: -1 } } }, { ...profil, stats: { dekal: { v: 'x' } } }, { ...profil, stats: { dekal: { z: 1 } } }, { ...profil, stats: 'x' }, { ...profil, stats: { dekal: 'x' } }, { ...profil, favoris: 'x' }, { ...profil, faits: 5 }, { ...profil, faits: { 'ABCDE-0': 5 } }]) await non(neuf('zoe', K, p), JSON.stringify(p));
   await non(anon('cles/zoe', K)); await non(anon('comptes/zoe', profil)); await non(anon('preuves/zoe', `${K}.1`)); await non(maj({ 'cles/zoe': K, 'preuves/zoe': `${K}.1` }));
   await oui(neuf('zoe')); await oui(neuf('max', K2));
   // pseudo déjà pris, même avec sa propre clé
@@ -46,7 +46,7 @@ const OK = 200, NON = 401, non = async (p, quoi) => assert.equal(await p, NON, q
   // changer la clé : l'ancienne ne vaut plus rien ; puis tout effacer
   await oui(maj({ ...preuve(), 'cles/zoe': K2 })); await non(maj({ ...preuve(), 'comptes/zoe/nom': 'x' })); await non(voir('zoe', '!' + K)); await oui(voir('zoe', '!' + K2)); await oui(maj({ ...preuve(K2), 'comptes/zoe/nom': 'Bis' }));
   assert.equal(await read('comptes/zoe/nom'), 'Bis');
-  await oui(maj({ ...preuve(K2), 'cles/zoe': null, 'comptes/zoe': null })); await non(voir('zoe', '!' + K2)); await non(maj({ ...preuve(K2), 'comptes/zoe/nom': 'x' })); await oui(neuf('zoe')); // libre à nouveau
+  await non(maj({ ...preuve(K2), 'cles/zoe': null, 'comptes/zoe': null }), 'effacé sans décompter'); await oui(maj({ ...preuve(K2), ...MOINS, 'cles/zoe': null, 'comptes/zoe': null })); await non(voir('zoe', '!' + K2)); await non(maj({ ...preuve(K2), 'comptes/zoe/nom': 'x' })); await oui(neuf('zoe')); // libre à nouveau
   assert.equal(readFileSync(new URL('../database.rules.json', import.meta.url), 'utf8').split('MOT_DE_PASSE').length, 3);
 }
 assert.equal(AVATARS.length, 24); for (const c of ['', null, 'chat', 'chat-9', 'zorro-1', 'constructor-1', '<b>-1']) assert.equal(avatar(c), '');
@@ -117,8 +117,8 @@ await A.waitForFunction(() => document.getElementById('info').textContent.includ
 
 /* ---------- anciennes règles (dans une base à part) : message clair, jeu intact ---------- */
 {
-  const R = JSON.parse(readFileSync(new URL('../database.rules.json', import.meta.url), 'utf8')); for (const n of ['version', 'cles', 'preuves', 'comptes']) delete R.rules[n]; delete R.rules.rooms.$code.players.$p.a;
-  R.rules.admin.proof['.write'] = "newData.child('k').val() === \"MOT_DE_PASSE\" && newData.child('at').val() === now"; const W = R.rules.rooms.$code, neuve = /\(newData\.parent\(\)\.parent\(\)\.child\('admin\/proof'\)\.isString\(\).*root\.child\('admin\/proof'\)\.val\(\)\)/; assert.match(W['.write'], neuve); W['.write'] = W['.write'].replace(neuve, "newData.parent().parent().child('admin/proof/at').val() === now");
+  const R = JSON.parse(readFileSync(new URL('../database.rules.json', import.meta.url), 'utf8')); for (const n of ['version', 'cles', 'preuves', 'comptes', 'nombre', 'garde']) delete R.rules[n]; delete R.rules.rooms.$code.players.$p.a;
+  R.rules.admin.proof['.write'] = "newData.child('k').val() === \"MOT_DE_PASSE\" && newData.child('at').val() === now"; const W = R.rules.rooms.$code, neuve = /\(newData\.parent\(\)\.parent\(\)\.child\('admin\/proof'\)\.isString\(\).*root\.child\('admin\/proof'\)\.val\(\)\)/; assert.match(W['.write'], neuve); const frein = / && newData\.parent\(\)\.parent\(\)\.child\('garde\/c'\).*?garde\/t'\)\.val\(\)\)/; assert.match(W['.write'], frein); W['.write'] = W['.write'].replace(frein, '').replace(neuve, "newData.parent().parent().child('admin/proof/at').val() === now");
   assert.equal((await fetch(`${DB}/.settings/rules.json?ns=ancien`, { method: 'PUT', headers: { Authorization: 'Bearer owner' }, body: JSON.stringify(R) })).status, 200);
   const P = [await phone('C', 'iPhone SE'), await phone('D')]; for (const p of P) await p.context().route('**/commun/config.js', r => r.fulfill({ contentType: 'text/javascript', body: `export const DATABASE_URL='${DB}/?ns=ancien'` }));
   await P[0].goto(U + 'compte/'); await P[0].waitForFunction(() => document.getElementById('info').textContent.includes('pas encore activés')); assert.ok(await P[0].isDisabled('#go')); await plein(P[0], 'compte-inactif');

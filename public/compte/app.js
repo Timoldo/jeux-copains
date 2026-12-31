@@ -34,7 +34,7 @@ $('login').onsubmit = async e => {
   if (!C.bonId(id)) return dire(f, 'L’identifiant fait 3 à 20 caractères : lettres, chiffres, - ou _.');
   if (mdp.length < 8) return dire(f, 'Le mot de passe fait 8 caractères au moins.');
   const cree = neuf;
-  if (!await agir(f, 'Un instant…', () => cree ? C.creer(id, mdp, jeu, auHasard()) : C.entrer(id, mdp), { pris: 'Cet identifiant est déjà pris. Choisis-en un autre.', mauvais: 'Identifiant ou mot de passe incorrect.' })) return;
+  if (!await agir(f, 'Un instant…', () => cree ? C.creer(id, mdp, jeu, auHasard()) : C.entrer(id, mdp), { complet: `Il y a déjà ${C.PLACES} comptes : c’est le maximum. Tu peux jouer à tout sans compte.`, pris: 'Cet identifiant est déjà pris. Choisis-en un autre.', mauvais: 'Identifiant ou mot de passe incorrect.' })) return;
   $('mdp').value = ''; info(cree ? 'Ton compte est prêt. Choisis ton avatar !' : ''); dessiner(true); scrollTo(0, 0); if (cree) choisir(true);
 };
 
@@ -57,8 +57,19 @@ function preferes(m) {
     b.onclick = () => { C.favori(j.id, !on); preferes(C.moi()); $('favs').querySelector(`[data-j="${j.id}"]`).focus({ preventScroll: true }); }; return b;
   }));
 }
+// les réglages marchent aussi sans compte : ils restent alors sur ce téléphone
+const STYLES = [['origine', 'D’origine', 'Un décor par jeu'], ['galerie', 'Galerie', 'Clair et simple'], ['seance', 'Séance', 'Sombre, pour le soir']];
+function reglages(m) {
+  const p = C.prefs(); (m ? $('picker') : $('out')).after($('prefs')); $('prefsMsg').textContent = m ? 'Gardées dans ton compte, sur tous tes téléphones.' : 'Gardées sur ce téléphone. Avec un compte, elles te suivent partout.';
+  $('son').checked = p.son; $('vib').checked = p.vib;
+  $('styles').replaceChildren(...STYLES.map(([id, nom, texte]) => {
+    const b = document.createElement('button'); b.type = 'button'; b.dataset.s = id; b.setAttribute('aria-pressed', p.style === id); b.innerHTML = '<i aria-hidden="true"><i></i><i></i><i></i></i>'; b.append(el('strong', nom), el('span', texte));
+    b.onclick = () => { C.regler('style', id); reglages(C.moi()); $('styles').querySelector(`[data-s="${id}"]`).focus({ preventScroll: true }); }; return b;
+  }));
+}
+for (const k of ['son', 'vib']) $(k).onchange = () => { C.regler(k, $(k).checked); if (k === 'vib' && $(k).checked) try { navigator.vibrate?.(40); } catch { /* rien */ } };
 function dessiner(champs) {
-  const m = C.moi(); $('out').hidden = !!m; $('in').hidden = !m;
+  const m = C.moi(); reglages(m); $('out').hidden = !!m; $('in').hidden = !m;
   if (!m) { const p = C.perdu(); if (p) { info('Le mot de passe de ce compte a changé, ou le compte a été supprimé. Reconnecte-toi.'); $('id').value = p; onglet(false); } return; }
   $('face').innerHTML = avatar(m.avatar); $('who').textContent = m.jeu; $('ident').textContent = 'Identifiant : ' + m.id;
   for (const i of document.querySelectorAll('#pass [name=username]')) i.value = m.id;

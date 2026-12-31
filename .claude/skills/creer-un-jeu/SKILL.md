@@ -60,6 +60,8 @@ Une modification de `commun/` touche tous les jeux : relance alors tous les test
 ## 5. Le look
 Chaque jeu a son propre univers : redéfinis `--sea` (fond), `--deep`, `--foam`, `--red`, `--ink` en tête de `style.css`, et dessine en SVG de vraies pièces reconnaissables, avec lumière et ombre. Pas de copie du bleu de la bataille navale, pas d'emoji en guise de pièces. L'affiche du menu montre le jeu en action. Cibles d'au moins 44 px (ou viser puis relâcher), tout visible sans défiler sur un iPhone SE (375 × 667), `prefers-reduced-motion` respecté.
 
+Le joueur peut aussi choisir le design Galerie (clair) ou Séance (sombre) : `commun/styles/*.css` change les accueils, boutons et panneaux, le plateau garde ses couleurs. Vérifie un nouveau jeu avec `STYLE=galerie` et `STYLE=seance` devant la commande e2e.
+
 ## 6. Vérifier
 ```
 npm test

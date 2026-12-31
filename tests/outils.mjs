@@ -9,7 +9,7 @@ export const errors = []; // erreurs JavaScript des pages
 let browser;
 
 export async function open() {
-  const r = await fetch(`${DB}/.settings/rules.json${NS}`, { method: 'PUT', headers: own, body: readFileSync(new URL('../database.rules.json', import.meta.url), 'utf8').replaceAll('MOT_DE_PASSE', "c'est un essai") });
+  const r = await fetch(`${DB}/.settings/rules.json${NS}`, { method: 'PUT', headers: own, body: readFileSync(new URL('../database.rules.json', import.meta.url), 'utf8').replaceAll('MOT_DE_PASSE', "c'est un essai").replace("child('n').val() <= 30", "child('n').val() <= 9999") });
   assert.equal(r.status, 200, await r.text());
   browser = await chromium.launch();
 }
@@ -22,9 +22,10 @@ export async function phone(name, dev = 'iPhone 13') {
   const { defaultBrowserType, ...o } = devices[dev];
   const ctx = await browser.newContext({ ...o, serviceWorkers: 'block' });
   await ctx.route('**/commun/config.js', r => r.fulfill({ contentType: 'text/javascript', body: `export const DATABASE_URL='http://127.0.0.1:${BASE}/?ns=demo'` }));
+  if (process.env.STYLE) await ctx.addInitScript(s => { try { localStorage.getItem('bn-style') || localStorage.setItem('bn-style', JSON.stringify(s)); } catch { /* page vide */ } }, process.env.STYLE);
   const p = await ctx.newPage(); p.setDefaultTimeout(15000); p.on('pageerror', e => errors.push(`${name}: ${e.message}`)); return p;
 }
-// SHOTS=/un/dossier pour garder des captures ; les transitions d'entrée sont laissées finir
+// STYLE=galerie ou seance pour tout essayer avec ce design ; SHOTS=/un/dossier pour garder des captures ; les transitions d'entrée sont laissées finir
 export async function pic(p, n) { if (process.env.SHOTS) { await p.waitForTimeout(350); await p.screenshot({ path: `${process.env.SHOTS}/${n}.png` }); } }
 export async function until(f) { for (let i = 0; i < 200; i++) { if (await f()) return; await new Promise(r => setTimeout(r, 40)); } throw new Error('délai dépassé'); }
 // crée un salon sur A, y fait entrer B par le lien d'invitation, renvoie le code

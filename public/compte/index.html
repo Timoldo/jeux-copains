@@ -11,6 +11,7 @@
 <link rel="icon" href="../icons/192.png">
 <link rel="stylesheet" href="../menu.css">
 <link rel="stylesheet" href="style.css">
+<script src="../commun/style.js"></script>
 </head>
 <body>
 <main>
@@ -36,6 +37,16 @@
       <button id="go">Créer mon compte</button>
     </form>
   </div>
+
+  <section id="prefs">
+    <h2>Mes préférences</h2>
+    <p id="prefsMsg"></p>
+    <h3 id="styleT">Le design du site</h3>
+    <div id="styles" role="group" aria-labelledby="styleT"></div>
+    <label class="switch"><input type="checkbox" role="switch" id="son">Sons</label>
+    <label class="switch"><input type="checkbox" role="switch" id="vib">Vibrations</label>
+    <small>Les iPhone ne permettent pas aux sites de vibrer.</small>
+  </section>
 
   <div id="in" hidden>
     <section id="card">

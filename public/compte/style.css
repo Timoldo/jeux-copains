@@ -24,3 +24,14 @@ label{font-size:16px}input{width:100%;height:50px;background:#eef3f4;text-transf
 #favs{display:flex;flex-wrap:wrap;gap:8px}#favs button{height:44px;padding:0 14px 0 10px;font-size:15px;background:#eef3f4;color:var(--ink);display:flex;align-items:center;gap:6px}#favs [aria-pressed=true]{background:var(--ink);color:#fff}
 #favs svg,.star svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}#favs [aria-pressed=true] svg{fill:#ffd35c;stroke:#ffd35c}
 summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer;text-decoration:underline;text-underline-offset:4px}details form{padding:4px 0 8px}
+/* préférences */
+#prefs{scroll-margin-top:12px}#prefs h3{margin:0;font-size:18px;font-weight:750}
+#styles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#styles button{height:auto;padding:6px 6px 10px;border-radius:16px;background:#eef3f4;color:var(--ink);display:grid;align-content:start;gap:2px;font-size:15px;line-height:1.2;text-align:center}
+#styles [aria-pressed=true]{box-shadow:inset 0 0 0 3px var(--ink)}#styles span{font-size:13px;font-weight:500}
+#styles button>i{display:grid;grid-template-columns:1fr 1fr;align-content:end;gap:5px;height:76px;padding:8px;margin-bottom:6px;border-radius:11px;background:#f6b52e}#styles i i{height:22px;border-radius:5px;background:#fff}#styles i i:first-child{grid-column:1/-1;height:24px}
+#styles [data-s=origine] i i:nth-child(1){background:#0b6a7d}#styles [data-s=origine] i i:nth-child(2){background:#d83a22}
+#styles [data-s=galerie]>i{background:#fff;box-shadow:inset 0 0 0 1.500px #17191c26}#styles [data-s=galerie] i i{background:#e6e8e5}#styles [data-s=galerie] i i:first-child{background:#17191c}
+#styles [data-s=seance]>i{background:#141515}#styles [data-s=seance] i i:nth-child(1){background:#2c5c4a}#styles [data-s=seance] i i:nth-child(2){background:#a63a28}#styles [data-s=seance] i i:nth-child(3){background:#2f8795}
+.switch{display:flex;flex-direction:row-reverse;justify-content:space-between;align-items:center;min-height:48px;cursor:pointer}
+.switch input{appearance:none;-webkit-appearance:none;flex:none;width:54px;height:32px;padding:0;border-radius:16px;background:#8b999e;box-shadow:none;cursor:pointer;transition:background .15s}.switch input::before{content:"";display:block;width:26px;height:26px;margin:3px;border-radius:50%;background:#fff;transition:transform .15s ease-out}.switch input:checked{background:#1c6b36}.switch input:checked::before{transform:translateX(22px)}
