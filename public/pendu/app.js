@@ -4,12 +4,13 @@ import { hasard } from './mots.js';
 import { dessine } from './dessin.js';
 import * as fx from '../commun/fx.js';
 import { $, wait, makeStore, show, sheet, say, room, spy, nameOf, goHome, leaveRoom, rematch, resultat, start } from '../commun/coque.js';
+import { equipe, passer, bilan } from '../commun/passe.js';
 
 const store = makeStore('pendu-'), CRAIE = '<svg viewBox="0 0 16 16"><path d="M3 10.500L10.500 3l2.500 2.500L5.500 13z" fill="#fff" stroke="#33241a" stroke-width=".9"/><path d="M3 10.500L5.500 13L2 14z" fill="#ffd968"/></svg>';
 // Partie : { me, n, starter, moves, st = état affiché, vus = coups déjà montrés, brouillon = lettres tapées pour le mot entier (ou null), bot?, dur?, compte = victoire déjà notée }
 let G = null, epoch = 0, timer = 0, sending = false;
 const el = (tag, cls = '', text = '') => Object.assign(document.createElement(tag), { className: cls, textContent: text });
-const name = p => p === G.me ? 'Toi' : G.bot ? 'L’ordi' : nameOf(p), here = p => G.bot ? 'on' : room?.data?.presence?.[p];
+const alone = () => G.bot || G.local, name = p => G.local ? G.names[p] : p === G.me ? 'Toi' : G.bot ? 'L’ordi' : nameOf(p), here = p => alone() ? 'on' : room?.data?.presence?.[p];
 const de = p => (/^[aeiouyhàâéèêîôû]/i.test(name(p)) ? 'd’' : 'de ') + name(p);
 const all = () => Array.from({ length: G.n }, (_, p) => p), real = () => replay(G.n, G.starter, G.moves);
 const myTurn = () => !!G && !G.st.over && G.st.player === G.me && G.vus.length === G.moves.length && !sending;
@@ -62,6 +63,7 @@ function touches() {
 }
 function titre() {
   const st = G.st; if (st.over) return;
+  if (G.local) return say(st.phase === 'w' ? `${name(st.player)}, choisis un mot` : G.brouillon !== null ? 'Complète le mot' : `${name(st.player)}, une lettre !`);
   if (st.phase === 'w') return say(st.player === G.me ? 'À toi de choisir !' : `Au tour ${de(st.player)}`);
   say(st.player !== G.me ? `Au tour ${de(st.player)}` : G.brouillon !== null ? 'Complète le mot' : 'À toi, une lettre !');
 }
@@ -75,11 +77,11 @@ function draw(avant, vite) {
 }
 
 /* ---------- jouer ---------- */
-const save = () => store.set('bot', { moves: G.moves, dur: G.dur });
+const save = () => store.set('bot', { moves: G.moves, dur: G.dur, ...(G.local && { local: true, names: G.names, wins: G.wins, starter: G.starter }) });
 // Le coup s'affiche aussitôt : Firebase nous le rend sans attendre le réseau. Si le serveur le refuse, onRound le retire.
 function send(v) {
   if (!myTurn()) return; G.brouillon = null;
-  if (G.bot) { G.moves.push({ p: G.me, v }); save(); return pump(); }
+  if (alone()) { G.moves.push({ p: G.me, v }); save(); return pump(); }
   const run = epoch; sending = true; room.link.move(G.round, G.moves.length, v); setTimeout(() => { if (run === epoch && sending) { sending = false; touches(); } }, 80);
 }
 // montre les coups l'un après l'autre
@@ -87,20 +89,23 @@ async function pump() {
   if (G.busy) return; const run = epoch; G.busy = true;
   while (G.vus.length < G.moves.length) {
     const tard = G.moves.length - G.vus.length > 5, old = G.st; G.vus = G.moves.slice(0, tard ? undefined : G.vus.length + 1).map(cle);
-    const st = replay(G.n, G.starter, G.moves.slice(0, G.vus.length)); sending = false; G.st = st; if (st.count === old.count) { touches(); titre(); continue; }
+    const st = replay(G.n, G.starter, G.moves.slice(0, G.vus.length)); sending = false; G.st = st; if (G.local && !st.over) G.me = st.player; if (st.count === old.count) { touches(); titre(); continue; }
     G.depuis = Date.now(); const l = st.last; draw(old.essais);
     if (!st.over) son(l, st);
     if (G.vus.length < G.moves.length) await wait(tard ? 0 : 650); if (run !== epoch) return;
   }
   G.busy = false; if (G.st.over) return finish();
+  if (G.local && G.st.last?.type === 'mot') passer(name(G.me), 'Le mot est prêt !', G.n > 2 ? 'Vous pouvez tous regarder.' : '');
 }
 function son(l, st) { if (l.type === 'lettre' || l.type === 'essai') fx.play(l.bon ? 'turn' : 'splash'); else if (st.player === G.me) fx.play('turn'); }
 async function finish(vite) {
   if (G.fini) return; G.fini = true; const run = epoch, st = G.st, moi = gagnant(st, G.me), dur = G.dur;
-  if (G.bot) store.set('bot', null);
-  if (!G.compte && !spy) { G.compte = true; resultat(moi); }
-  const title = moi ? 'Victoire !' : st.trouve ? 'Mot trouvé !' : 'Pendu !'; say(title); if (!vite) fx.play(moi ? 'win' : 'lose'); await wait(vite ? 500 : 2000); if (run !== epoch) return;
-  const text = `Le mot était : ${st.mot}\n` + (st.trouve ? (st.par === G.me ? 'Tu l’as trouvé' : `${name(st.par)} l’a trouvé`) + (st.erreurs ? ` avec ${st.erreurs} erreur${st.erreurs > 1 ? 's' : ''}.` : ' sans aucune erreur !') : moi ? 'Personne ne l’a trouvé.' : 'Dix erreurs, le dessin est fini.');
+  if (alone()) store.set('bot', null);
+  if (G.local) for (const p of all()) if (gagnant(st, p)) G.wins[p]++;
+  if (!G.compte && !spy && !G.local) { G.compte = true; resultat(moi); }
+  const title = G.local ? st.trouve ? `${name(st.par)} a trouvé !` : 'Pendu !' : moi ? 'Victoire !' : st.trouve ? 'Mot trouvé !' : 'Pendu !'; say(title); if (!vite) fx.play(moi || (G.local && st.trouve) ? 'win' : 'lose'); await wait(vite ? 500 : 2000); if (run !== epoch) return;
+  const text = `Le mot était : ${st.mot}\n` + (st.trouve ? (st.par === G.me && !G.local ? 'Tu l’as trouvé' : `${name(st.par)} l’a trouvé`) + (st.erreurs ? ` avec ${st.erreurs} erreur${st.erreurs > 1 ? 's' : ''}.` : ' sans aucune erreur !') : moi ? 'Personne ne l’a trouvé.' : 'Dix erreurs, le dessin est fini.');
+  if (G.local) { const { names, wins, starter } = G; return sheet(title, `${text}\n${bilan(names, wins)}`, [['Revanche', () => local({ names, wins, starter: (starter + 1) % names.length, moves: [] }), 1], ['Menu', goHome]]); }
   sheet(title, text, G.bot ? [['Rejouer', () => newBot(dur), 1], ['Menu', goHome]] : [['Revanche', rematch, 1], ['Menu', leaveRoom]]);
 }
 
@@ -146,7 +151,7 @@ function tirer(dur) { const recents = store.get('recents') || [], m = hasard(dur
 /* ---------- absents ---------- */
 // Un joueur parti, ou coupé depuis une minute, ne bloque personne : le premier présent passe son tour ou tire un mot pour lui.
 function tick() {
-  if (!G || G.bot || spy || !room?.online) return;
+  if (!G || alone() || spy || !room?.online) return;
   for (const p of all()) if (here(p) === 'off') G.coupe[p] ??= Date.now(); else delete G.coupe[p];
   const st = G.st, p = st.player; if (sending || G.busy || st.over || p === G.me || G.vus.length < G.moves.length) return;
   const parti = q => here(q) === 'left' || Date.now() - G.coupe[q] > 60000; if (!parti(p)) return;
@@ -161,8 +166,15 @@ function startGame(g) {
   epoch++; sending = false; clearInterval(timer); cible(null); doigt = null;
   G = { brouillon: null, busy: false, fini: false, depuis: Date.now(), coupe: {}, ...g }; G.vus = G.moves.map(cle); G.st = real(); G.compte = G.st.over;
   $('secret').value = $('aideMot').value = $('secretMsg').textContent = ''; timer = setInterval(tick, 500);
-  if (G.bot) $('versus').textContent = G.dur ? 'Mots difficiles' : 'Mots faciles'; show('game'); draw(null, true); if (G.st.over) finish(true);
+  if (alone()) $('versus').textContent = G.local ? `Partie à ${G.n}` : G.dur ? 'Mots difficiles' : 'Mots faciles'; show('game'); draw(null, true); if (G.st.over) finish(true);
 }
+// sur un seul téléphone : « me » est toujours celui dont c'est le tour
+async function local(g) {
+  $('talk').hidden = true; const n = g.names.length, st = replay(n, g.starter, g.moves);
+  if (st.phase === 'w') await passer(g.names[st.player], '', 'Tu choisis le mot secret. Les autres ne regardent pas.');
+  startGame({ ...g, local: true, n, me: st.player });
+}
+equipe(MIN, MAX, names => local({ names, wins: names.map(() => 0), starter: 0, moves: [] }));
 // contre l'ordinateur : il a la place 1 et choisit toujours le mot
 const bot = g => { $('talk').hidden = true; g = { me: 0, n: 2, starter: 1, bot: true, dur: !!g.dur, moves: Array.isArray(g.moves) ? g.moves : [] }; if (!replay(2, 1, g.moves).mot) { const m = tirer(g.dur); g.moves = [{ p: 1, v: coupMot(m.mot, m.indice) }]; } startGame(g); save(); };
 const newBot = dur => bot({ dur, moves: [] });
@@ -174,4 +186,4 @@ function onRound({ first, round, me, players, starter, moves }) {
   if (G.vus.length < moves.length) pump(); else gens();
 }
 let tw; addEventListener('resize', () => { clearTimeout(tw); tw = setTimeout(() => { if (G && !$('game').hidden) mot(); }, 120); });
-start({ rules, id: 'pendu', title: 'Pendu', store, players: MAX, min: MIN, onRound, resumeBot: bot, onHome() { epoch++; G = null; sending = false; clearInterval(timer); cible(null); } });
+start({ rules, id: 'pendu', title: 'Pendu', store, players: MAX, min: MIN, onRound, resumeBot: g => g.local ? local(g) : bot(g), onHome() { epoch++; G = null; sending = false; clearInterval(timer); cible(null); } });

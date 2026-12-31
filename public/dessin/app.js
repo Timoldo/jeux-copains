@@ -1,7 +1,8 @@
 import rules from './aide.js';
 import { DRAW, MIN, MAX, choices, replay, pack, unpack } from './regles.js';
 import * as fx from '../commun/fx.js';
-import { $, makeStore, show, sheet, say, room, nameOf, spy, leaveRoom, rematch, resultat, start } from '../commun/coque.js';
+import { $, makeStore, show, sheet, say, room, nameOf as remoteName, spy, goHome, leaveRoom, rematch, resultat, start } from '../commun/coque.js';
+import { equipe, passer } from '../commun/passe.js';
 
 const store = makeStore('dessin-');
 const COLORS = ['#1d1b22', '#e2342d', '#ffb81c', '#2f9e4f', '#2673dd', '#8a4a22', '#ef7fb0', '#fffdf8'], NAMES = ['Noir', 'Rouge', 'Jaune', 'Vert', 'Bleu', 'Marron', 'Rose', 'Gomme'], SIZES = [10, 22, 46];
@@ -9,6 +10,7 @@ const REVEAL = 4500, CHOOSE = 25; // durée d'affichage de la réponse (ms), tem
 const PEN = '<svg viewBox="0 0 24 24"><path fill="#ffcf33" d="M4 20l1-5L16 4l4 4L9 19z"/><path fill="#fff" d="M4 20l1-5 4 4z"/></svg>';
 // Partie en cours : { me, n, starter, round, moves, st = état déduit, at = début de l'étape, key }
 let G = null, epoch = 0, timer = 0;
+const nameOf = i => G.local ? G.names[i] : remoteName(i);
 
 /* ---------- feuille ---------- */
 const ctx = $('paper').getContext('2d'); ctx.lineCap = ctx.lineJoin = 'round';
@@ -33,7 +35,9 @@ function step() {
 
 /* ---------- envoi : un message à la fois, réessayé si un autre a pris le numéro ---------- */
 let queue = [], sending = false, lastInk = 0;
-function post(v, stroke = null) { queue.push({ v, stroke, turn: G.st.turn }); flush(); }
+function post(v, stroke = null) {
+  if (G.local) { if ('wf'.includes(v[0])) { G.moves.push({ p: G.me, v }); update(G.moves, false); } return; } // les traits restent sur la feuille
+  queue.push({ v, stroke, turn: G.st.turn }); flush(); }
 async function flush() {
   if (sending || !G || !room) return;
   const run = epoch, m = queue[0]; if (!m) return;
@@ -89,9 +93,9 @@ vv?.addEventListener('resize', fit); vv?.addEventListener('scroll', fit);
 
 /* ---------- affichage ---------- */
 const here = i => room?.data?.presence?.[i], others = () => Array.from({ length: G.n }, (_, i) => i).filter(i => i !== G.me);
-const who = i => i === G.me ? 'Toi' : nameOf(i);
+const who = i => i === G.me && !G.local ? 'Toi' : nameOf(i);
 const left = () => (G.st.phase === 'draw' ? DRAW : CHOOSE + (G.st.last ? REVEAL / 1000 : 0)) - (Date.now() - G.at) / 1000;
-const revealing = () => G.st.last && G.st.phase !== 'draw' && Date.now() - G.at < REVEAL;
+const revealing = () => G.local ? G.st.last && G.st.phase !== 'draw' && !G.ready : G.st.last && G.st.phase !== 'draw' && Date.now() - G.at < REVEAL;
 // Après une revanche, on attend que les autres présents arrivent aussi (15 s au plus).
 const late = () => G.moves.length || !G.round ? [] : others().filter(i => here(i) !== 'left' && here(i) !== 'off' && (room.data.want?.[i] || 0) < G.round);
 const waiting = () => { const l = late(); return l.length && (l.length === G.n - 1 || Date.now() - G.at < 15000) ? l : null; };
@@ -105,24 +109,24 @@ function paint() {
     const s = el('span', '', [st.found.some(f => f.p === i) && 'ok', here(i) === 'left' && 'gone', !st.over && st.drawer === i && 'pen'].filter(Boolean).join(' '));
     if (!st.over && st.drawer === i) s.innerHTML = PEN; s.append(el('u', who(i)), el('b', st.scores[i])); return s;
   }));
-  $('tools').hidden = !(draw && mine); $('guess').hidden = !draw || mine || found;
+  $('tools').hidden = !(draw && mine); $('oral').hidden = !(draw && G.local); $('guess').hidden = !draw || mine || found;
   if ($('guess').hidden && document.activeElement === $('text')) $('text').blur();
   $('feed').replaceChildren(...st.feed.filter(f => !f.near || f.p === G.me || mine || found).slice(mine ? -2 : -4).map(f => el('p', f.ok ? f.p === G.me ? 'Tu as trouvé !' : `${nameOf(f.p)} a trouvé !` : `${who(f.p)} : ${f.text}${f.near && f.p === G.me ? ' (presque !)' : ''}`, f.ok ? 'ok' : f.near ? 'near' : '')));
   if (draw) {
-    cover(''); say(mine ? 'Dessine !' : found ? 'Bravo, trouvé !' : `${nameOf(st.drawer)} dessine`);
+    cover(''); say(G.local ? `${nameOf(G.me)} dessine` : mine ? 'Dessine !' : found ? 'Bravo, trouvé !' : `${nameOf(st.drawer)} dessine`);
     if (mine) { if (spy && !pen && !queue.length) ink.turn = -1; // le vrai dessinateur est ailleurs
       if (ink.turn !== st.turn) { ink = { turn: st.turn, strokes: st.strokes.map(t => ({ ...t })) }; pen = null; redraw(ink.strokes); } }
     else follow(st.strokes, `${G.round}.${st.turn}.${st.resets}`, G.fresh || st.resets > 0);
   } else if (revealing()) {
     const l = st.last, best = l.found.map(f => `${who(f.p)} +${f.points}`).join(', ');
     say(st.over ? 'Fin de la partie' : `Dessin ${l.turn + 1} sur ${st.total}`);
-    cover('r' + st.turn, ...(l.word ? [el('p', 'C’était'), el('h2', l.word), el('p', best || 'Personne n’a trouvé.')] : [el('p', l.drawer === G.me ? 'Tu passes ton tour.' : `${nameOf(l.drawer)} passe son tour.`)]));
+    cover('r' + st.turn, ...(l.word ? [el('p', 'C’était'), el('h2', l.word), el('p', best || 'Personne n’a trouvé.'), ...(G.local ? [nextButton()] : [])] : [el('p', l.drawer === G.me ? 'Tu passes ton tour.' : `${nameOf(l.drawer)} passe son tour.`)]));
   } else if (st.over) finish();
   else {
     const w = waiting(); if (seen.key !== 'blank') { wipe(); seen = { key: 'blank', s: 0, p: 0 }; }
     if (w) { say('Revanche'); cover('w', el('h2', 'On attend les autres…')); }
     else if (mine) {
-      say('À toi de dessiner');
+      say(G.local ? `${nameOf(G.me)}, choisis` : 'À toi de dessiner');
       cover('c' + st.turn, el('p', 'Choisis un mot :'), ...choices(G.seed, st.turn).map((m, i) => { const b = el('button', m, 'btn main'); b.onclick = () => choose(i); return b; }));
     } else { say(`Dessin ${st.turn + 1} sur ${st.total}`); cover('o' + st.turn, el('h2', `${nameOf(st.drawer)} choisit un mot…`)); }
   }
@@ -131,7 +135,7 @@ function paint() {
 function clock() {
   const st = G.st, draw = st.phase === 'draw', mine = st.drawer === G.me, s = Math.max(0, Math.ceil(left()));
   let hint = '';
-  if (draw) hint = mine || st.found.some(f => f.p === G.me) ? st.word.toUpperCase()
+  if (draw) hint = (mine && !G.local) || G.peek || st.found.some(f => f.p === G.me) ? st.word.toUpperCase()
     : [...st.word].map((c, i) => /[\s'-]/.test(c) ? c === ' ' ? ' ' : c : i === 0 && s <= 30 ? c.toUpperCase() : '_').join(' '); // première lettre à 30 secondes
   const key = draw ? hint + s : ''; if ($('word').dataset.k === key) return; $('word').dataset.k = key;
   $('word').classList.toggle('long', st.word?.length > 11); $('word').replaceChildren(...(draw ? [el('span', hint), el('b', s, s <= 10 ? 'low' : '')] : []));
@@ -141,6 +145,7 @@ const choose = i => { if (G.st.phase === 'choose' && !queue.length) post('w' + i
 // Le temps n'est pas dans les règles : le téléphone du dessinateur annonce la fin,
 // et si ce joueur n'est plus là, un autre le fait à sa place (le premier présent, puis le suivant…).
 function tick() {
+  if (G?.local) { if (G.st.phase === 'draw') { clock(); if (left() <= 0 && $('shade').hidden) post('f' + G.st.turn); } return; }
   if (!G || !room) return;
   const st = G.st; if (st.over) { if (!G.ended) paint(); return; }
   const pause = revealing() ? 'r' : waiting() ? 'w' : ''; if (pause !== G.pause) { G.pause = pause; paint(); } else clock();
@@ -154,22 +159,53 @@ function tick() {
 function end(v) { if (G.said === G.key) return; G.said = G.key; post(v); }
 
 /* ---------- partie ---------- */
+// Sur un seul téléphone, « me » est le dessinateur ; les autres devinent à voix haute.
+function nextButton() {
+  const b = el('button', G.st.over ? 'Voir les scores' : 'Au suivant', 'btn main');
+  b.onclick = async () => { if (!G.st.over) await passer(nameOf(G.me), '', NOTE); G.ready = true; seen.key = ''; paint(); }; return b;
+}
+const NOTE = 'Tu vas dessiner. Les autres ne regardent pas ton mot.';
+async function local(g) {
+  $('talk').hidden = true; const n = g.names.length, st = replay(n, g.starter, g.seed, g.moves);
+  await passer(g.names[st.drawer], '', NOTE); begin({ ...g, local: true, n, me: st.drawer, round: 0, ended: false, ready: true }); $('versus').textContent = `Partie à ${n}`; update(g.moves, true);
+}
+const newLocal = (names, starter) => local({ names, starter, seed: 'loc' + Math.random(), moves: [] });
+equipe(MIN, MAX, names => newLocal(names, 0));
+$('found').onclick = () => {
+  const { turn, word } = G.st, s = Math.max(0, Math.ceil(left()));
+  const ok = p => { G.moves.push({ p, v: `g${turn}:${s}:${word}` }, { p: G.me, v: 'f' + turn }); update(G.moves, false); };
+  sheet('Qui a trouvé ?', '', [...others().map(p => [nameOf(p), () => ok(p)]), ['Personne, on continue', null, 1]]);
+};
+const peek = on => { if (G?.local) { G.peek = on; clock(); } };
+$('peek').onpointerdown = e => { $('peek').setPointerCapture(e.pointerId); peek(true); }; $('peek').onpointerup = $('peek').onpointercancel = $('peek').onblur = () => peek(false);
+$('peek').onkeydown = e => { if (e.key === ' ' || e.key === 'Enter') peek(true); }; $('peek').onkeyup = () => peek(false);
+
+function begin(g) { epoch++; queue = []; sending = false; pen = null; ink = { turn: -1, strokes: [] }; seen.key = ''; shownCover = '-'; G = g; clearInterval(timer); timer = setInterval(tick, 200); }
 function onRound({ first, round, me, players, starter, moves }) {
-  if (first) { epoch++; queue = []; sending = false; pen = null; ink = { turn: -1, strokes: [] }; seen.key = ''; shownCover = '-'; G = { me, n: players, round, starter, seed: `${room.code}-${round}`, ended: false }; clearInterval(timer); timer = setInterval(tick, 200); }
-  const before = G.st; G.moves = moves; G.st = replay(G.n, starter, G.seed, moves); G.fresh = first;
+  if (first) begin({ me, n: players, round, starter, seed: `${room.code}-${round}`, ended: false });
+  update(moves, first);
+}
+function update(moves, first) {
+  const before = G.st; G.moves = moves; G.st = replay(G.n, G.starter, G.seed, moves); G.fresh = first;
+  if (G.local) {
+    if (before && G.st.turn > before.turn) G.ready = false; if (!G.st.over) G.me = G.st.drawer; G.peek = false;
+    store.set('bot', G.st.over ? null : { local: true, names: G.names, starter: G.starter, seed: G.seed, moves });
+  }
   const key = `${G.seed}.${G.st.turn}.${G.st.phase}`;
   if (key !== G.key) { // nouvelle étape : on lance le chrono, ou on le reprend après un rechargement
-    const s = store.get('step'); G.at = s?.key === key ? s.at : Date.now(); store.set('step', { key, at: G.at }); G.key = key;
+    const s = store.get('step'); G.at = s?.key === key && !G.local ? s.at : Date.now(); store.set('step', { key, at: G.at }); G.key = key;
     if (before) fx.play(G.st.phase === 'draw' ? 'turn' : 'splash');
     $('text').value = '';
-  } else if (before && G.st.found.length > before.found.length) fx.play(G.st.found.at(-1).p === me ? 'win' : 'turn');
+  } else if (before && G.st.found.length > before.found.length) fx.play(G.st.found.at(-1).p === G.me ? 'win' : 'turn');
   if (first) show('game');
   paint(); flush();
 }
 function finish() {
   if (G.ended) return; G.ended = true;
   const s = G.st.scores, order = s.map((_, i) => i).sort((a, b) => s[b] - s[a]), top = s.filter(x => x === s[order[0]]).length > 1, won = s[G.me] === s[order[0]];
-  resultat(won && top ? null : won); fx.play(won ? 'win' : 'lose'); cover('end', el('h2', 'Terminé !'));
-  sheet(top ? won ? 'Égalité' : 'Égalité en tête' : won ? 'Victoire !' : `${nameOf(order[0])} gagne`, order.map(i => `${s.filter(x => x > s[i]).length + 1}. ${who(i)} : ${s[i]} points`).join('\n'), [['Revanche', rematch, 1], ['Menu', leaveRoom]]);
+  if (!G.local) resultat(won && top ? null : won);
+  fx.play(won || G.local ? 'win' : 'lose'); cover('end', el('h2', 'Terminé !'));
+  const { names, starter, n } = G;
+  sheet(top ? won && !names ? 'Égalité' : 'Égalité en tête' : won && !names ? 'Victoire !' : `${nameOf(order[0])} gagne`, order.map(i => `${s.filter(x => x > s[i]).length + 1}. ${who(i)} : ${s[i]} points`).join('\n'), names ? [['Revanche', () => newLocal(names, (starter + 1) % n), 1], ['Menu', goHome]] : [['Revanche', rematch, 1], ['Menu', leaveRoom]]);
 }
-start({ rules, id: 'dessin', title: 'Dessine et devine', store, players: MAX, min: MIN, onRound, resumeBot() {}, onHome() { epoch++; G = null; queue = []; sending = false; clearInterval(timer); } });
+start({ rules, id: 'dessin', title: 'Dessine et devine', store, players: MAX, min: MIN, onRound, resumeBot: local, onHome() { epoch++; G = null; queue = []; sending = false; clearInterval(timer); } });

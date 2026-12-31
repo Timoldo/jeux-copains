@@ -22,3 +22,4 @@
 .disc::after,#scores i.d1{background:radial-gradient(circle at 35% 28%,#fff,#f3ecd9 50%,#cfc3a4);box-shadow:0 3px 0 #0007}
 .disc::after{transform:rotateY(180deg)}.disc.d1{transform:rotateY(180deg)}
 .disc.new{animation:put .22s ease-out}@keyframes put{from{opacity:0;scale:1.500}}
+.score{display:inline-flex;align-items:center;gap:.45em}.score i{width:.95em;height:.95em;border-radius:50%}.score .d0{background:radial-gradient(circle at 35% 28%,#5c6470,#22262d 45%,#0b0d10);box-shadow:0 0 0 1px #fff5}.score .d1{background:#f3ecd9}

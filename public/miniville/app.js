@@ -3,11 +3,12 @@ import { MIN, MAX, CARDS, MONUMENTS, replay, botMove, roll, canBuy, canBuyAny, p
 import { pic } from './images.js';
 import * as fx from '../commun/fx.js';
 import { $, wait, makeStore, show, sheet, say, room, spy, nameOf, goHome, leaveRoom, rematch, resultat, start } from '../commun/coque.js';
+import { equipe, bilan } from '../commun/passe.js';
 
 const store = makeStore('miniville-'), COIN = '<i class="coin"></i>', PIPS = ['', [4], [2, 6], [2, 4, 6], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]];
 // Partie : { me, n, starter, moves, st = état affiché, shown = coups déjà montrés, see = ville regardée, pick = carte lue ('b3', 'm0'), swap, bot?, hard?, ended }
 let G = null, epoch = 0, timer = 0, sending = false;
-const name = p => p === G.me ? 'Toi' : G.bot ? 'Ordi ' + 'AB'[p - 1] : nameOf(p), here = p => G.bot ? 'on' : room?.data?.presence?.[p];
+const alone = () => G.bot || G.local, name = p => G.local ? G.names[p] : p === G.me ? 'Toi' : G.bot ? 'Ordi ' + 'AB'[p - 1] : nameOf(p), here = p => alone() ? 'on' : room?.data?.presence?.[p];
 const of = p => (/^[aeiouyhàâéèêîôû]/i.test(name(p)) ? 'd’' : 'de ') + name(p);
 const all = () => G.st.coins.map((_, p) => p), pieces = n => `${n} pièce${n > 1 ? 's' : ''}`;
 const el = (tag, cls = '', text = '') => Object.assign(document.createElement(tag), { className: cls, textContent: text });
@@ -75,14 +76,15 @@ function draw() {
   const st = G.st, p = G.see; people(); actions();
   $('town').replaceChildren(...CARDS.map((_, i) => tile('b' + i, st.cards[p][i]))); $('marks').replaceChildren(...MONUMENTS.map((_, i) => tile('m' + i, +st.mon[p][i])));
   $('info').textContent = story(); if (st.over) return;
-  say(st.player !== G.me ? `Au tour ${of(st.player)}` : { r: 'À toi de lancer', k: 'Garder ou relancer ?', v: 'Ta télé rapporte', x: 'Centre d’affaires', b: 'À toi de construire' }[st.phase]);
+  const t = st.player !== G.me ? '' : { r: 'À toi de lancer', k: 'Garder ou relancer ?', v: 'Ta télé rapporte', x: 'Centre d’affaires', b: 'À toi de construire' }[st.phase];
+  say(!t ? `Au tour ${of(st.player)}` : G.local ? `${name(G.me)}, ${t[0].toLowerCase()}${t.slice(1)}` : t);
 }
 
 /* ---------- jouer ---------- */
 // À distance, si le numéro du coup est déjà pris, on réessaie avec le suivant.
 async function send(v) {
   if (sending || !G) return; const run = epoch; G.pick = G.swap = null; G.see = G.me; fx.play('tap');
-  if (G.bot) { G.moves.push({ p: G.me, v }); save(); return pump(); }
+  if (alone()) { G.moves.push({ p: G.me, v }); save(); return pump(); }
   sending = true; const count = real().count;
   for (let k = 0; k < 20; k++) {
     const i = G.moves.length, ok = await room.link.move(G.round, i, v); if (run !== epoch) return;
@@ -90,7 +92,7 @@ async function send(v) {
   }
   sending = false; draw(); pump();
 }
-const save = () => store.set('bot', { starter: G.starter, moves: G.moves, hard: G.hard });
+const save = () => store.set('bot', { starter: G.starter, moves: G.moves, hard: G.hard, local: G.local, names: G.names, wins: G.wins });
 const real = () => replay(G.n, G.starter, G.moves);
 // montre les coups l'un après l'autre : les dés roulent, puis les pièces tombent
 async function pump() {
@@ -105,6 +107,7 @@ async function pump() {
     if (G.flash && !G.swap && !G.pick) G.see = G.me;
     draw(); if (!late && !st.over && (G.shown < G.moves.length || st.player !== G.me || old.player !== G.me)) await wait(G.flash && st.last.gains.some(Boolean) ? 1100 : 500); if (run !== epoch) return;
   }
+  if (G.local && !G.st.over && G.st.player !== G.me) { G.me = G.see = G.st.player; G.pick = G.swap = null; } // au suivant
   G.busy = false;
   G.flash = false; if (!$('people').querySelector('em')) draw(); else actions();
   for (const b of $('game').querySelectorAll('.tile')) if (myTurn() && G.st.phase === 'b' && G.see === G.me && !G.swap) b.classList.add(canBuy(G.st, G.me, b.dataset.v) ? 'can' : b.querySelector('.own') || b.classList.contains('ok') ? 'have' : 'no');
@@ -123,7 +126,7 @@ $('game').addEventListener('click', e => {
 });
 // Un joueur parti (ou coupé depuis une minute) ne bloque personne : le premier présent joue pour lui.
 function tick() {
-  if (!G || G.bot || !room?.online || sending || G.busy || G.ended || G.shown < G.moves.length) return;
+  if (!G || alone() || !room?.online || sending || G.busy || G.ended || G.shown < G.moves.length) return;
   const p = G.st.player; if (p === G.me) return;
   const rank = all().filter(q => q < G.me && q !== p && here(q) === 'on').length, t = Date.now() - G.since - rank * 1500;
   if ((here(p) === 'left' && t > 1500) || (here(p) === 'off' && t > 60000)) absent();
@@ -132,16 +135,20 @@ async function absent() { // sans toucher à ce que je suis en train de lire
   const run = epoch; sending = true; await room.link.move(G.round, G.moves.length, `a${G.st.count}.${botMove(G.st, true)}`); if (run !== epoch) return; sending = false; G.since = Date.now(); pump();
 }
 async function finish() {
-  if (G.ended) return; G.ended = true; const run = epoch, st = G.st, w = st.winner, title = w === G.me ? 'Victoire !' : `${name(w)} gagne`, hard = G.hard;
-  if (G.bot) store.set('bot', null);
-  G.see = w; G.pick = null; draw(); resultat(w === G.me); say(title); fx.play(w === G.me ? 'win' : 'lose'); await wait(1800); if (run !== epoch) return;
+  if (G.ended) return; G.ended = true; const run = epoch, st = G.st, w = st.winner, title = w === G.me && !G.local ? 'Victoire !' : `${name(w)} gagne`, hard = G.hard;
+  if (alone()) store.set('bot', null);
+  G.see = w; G.pick = null; draw(); if (G.local) G.wins[w]++; else resultat(w === G.me); say(title); fx.play(w === G.me || G.local ? 'win' : 'lose'); await wait(1800); if (run !== epoch) return;
   const order = [w, ...st.order.filter(p => p !== w)];
-  sheet(title, order.map((p, k) => `${k + 1}. ${name(p)} : ${st.done[p]} monument${st.done[p] > 1 ? 's' : ''}, ${pieces(st.coins[p])}`).join('\n'), G.bot ? [['Rejouer', () => newBot(hard), 1], ['Menu', goHome]] : [['Revanche', rematch, 1], ['Menu', leaveRoom]]);
+  const { names, wins, starter, n } = G; sheet(title, order.map((p, k) => `${k + 1}. ${name(p)} : ${st.done[p]} monument${st.done[p] > 1 ? 's' : ''}, ${pieces(st.coins[p])}`).join('\n') + (names ? '\n' + bilan(names, wins) : ''), names ? [['Revanche', () => local({ names, wins, starter: (starter + 1) % n, moves: [] }), 1], ['Menu', goHome]] : G.bot ? [['Rejouer', () => newBot(hard), 1], ['Menu', goHome]] : [['Revanche', rematch, 1], ['Menu', leaveRoom]]);
 }
 function startGame(g) {
   epoch++; sending = false; clearInterval(timer); G = { pick: null, swap: null, see: g.me, since: Date.now(), ended: false, busy: false, flash: false, ...g }; G.shown = G.moves.length; G.st = real(); timer = setInterval(tick, 500);
-  if (G.bot) $('versus').textContent = 'Contre les ordis'; show('game'); say(''); dice(); draw(); pump();
+  if (alone()) $('versus').textContent = G.local ? `Partie à ${G.n}` : 'Contre les ordis'; show('game'); say(''); dice(); draw(); pump();
 }
+
+/* ---------- sur un seul téléphone : « me » est toujours celui dont c'est le tour ---------- */
+const local = g => { $('talk').hidden = true; const n = g.names.length; startGame({ ...g, local: true, n, me: replay(n, g.starter, g.moves).player }); };
+equipe(MIN, MAX, names => local({ names, wins: names.map(() => 0), starter: 0, moves: [] }));
 
 /* ---------- contre deux ordinateurs, puis à distance ---------- */
 const bot = g => { $('talk').hidden = true; startGame({ me: 0, n: 3, bot: true, ...g }); };
@@ -151,4 +158,4 @@ function onRound({ first, round, me, players, starter, moves }) {
   if (first) return startGame({ me, n: players, round, starter, moves });
   G.moves = moves; if (G.busy || G.shown < moves.length) pump(); else people();
 }
-start({ rules, id: 'miniville', title: 'Miniville', store, players: MAX, min: MIN, onRound, resumeBot: bot, onHome() { epoch++; G = null; sending = false; clearInterval(timer); } });
+start({ rules, id: 'miniville', title: 'Miniville', store, players: MAX, min: MIN, onRound, resumeBot: g => g.local ? local(g) : bot(g), onHome() { epoch++; G = null; sending = false; clearInterval(timer); } });

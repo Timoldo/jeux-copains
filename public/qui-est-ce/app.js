@@ -3,6 +3,7 @@ import { PEOPLE, QUESTIONS, N, valid, replay, useful, botMove } from './regles.j
 import { portrait } from './visages.js';
 import * as fx from '../commun/fx.js';
 import { $, wait, makeStore, show, sheet, closeSheet, say, room, foeName, goHome, leaveRoom, rematch, resultat, start } from '../commun/coque.js';
+import { equipe, passer, bilan } from '../commun/passe.js';
 
 const store = makeStore('qui-est-ce-');
 // Partie en cours : { me, starter, moves, secrets, name, bot?, hard?, shown = coups déjà affichés, ended }
@@ -39,17 +40,18 @@ async function pump() {
     draw(st); fx.play(l.p === G.me ? 'turn' : 'tap');
     if (!st.over) { say(l.p === G.me ? l.q ? `${l.q.label} ? ${l.yes ? 'Oui !' : 'Non !'}` : `Ce n’est pas ${PEOPLE[l.g].name} !` : l.q ? `« ${l.q.label} ? » ${l.yes ? 'Oui' : 'Non'}` : `${G.name} accuse ${PEOPLE[l.g].name} : raté !`); await wait(l.p === G.me ? 1500 : 1700); if (!alive()) return; }
   }
+  if (G.local && !state().over && tour(G) !== G.me) { const l = state().last; local(G, l ? l.q ? `${G.names[l.p]} : « ${l.q.label} ? » ${l.yes ? 'Oui' : 'Non'}` : `${G.names[l.p]} accuse ${PEOPLE[l.g].name} : raté !` : ''); return; }
   busy = false; const st = state(), mine = st.turn === G.me; draw(st);
   if (!st.ready) return say(`En attente de ${G.name}…`);
   if (st.over) return finish(st);
   say(mine ? 'À toi de jouer' : `${G.name} réfléchit…`);
   if (!mine && G.bot) { await wait(700 + Math.random() * 500); if (alive() && !busy) add(botMove(st.up[st.turn], G.hard), st.turn); }
 }
-function add(v, p) { G.moves.push({ p, v }); store.set('bot', { starter: G.starter, moves: G.moves, secrets: G.secrets, hard: G.hard }); pump(); }
+function add(v, p) { G.moves.push({ p, v }); store.set('bot', { starter: G.starter, moves: G.moves, secrets: G.secrets, hard: G.hard, local: G.local, names: G.names, wins: G.wins }); pump(); }
 function play(v) {
   const st = G && state(); $('panel').hidden = true;
   if (!st || busy || G.ended || !st.ready || st.over || st.turn !== G.me) return;
-  if (G.bot) add(v, G.me); else room.link.move(room.round, G.moves.length, v);
+  if (G.bot || G.local) add(v, G.me); else room.link.move(room.round, G.moves.length, v);
 }
 $('ask').onclick = () => { $('panel').hidden = false; $('panel').querySelector('button:enabled')?.focus({ preventScroll: true }); };
 $('panelClose').onclick = () => { $('panel').hidden = true; };
@@ -62,13 +64,21 @@ $('board').onclick = e => {
 };
 async function finish(st) {
   if (G.ended) return;
-  G.ended = true; draw(st); const run = epoch, won = st.winner === G.me, title = won ? 'Victoire !' : `${G.name} gagne`;
-  if (G.bot) store.set('bot', null);
-  resultat(won); say(title); fx.play(won ? 'win' : 'lose');
+  G.ended = true; draw(st); const run = epoch, won = st.winner === G.me, title = G.local ? `${G.names[st.winner]} gagne` : won ? 'Victoire !' : `${G.name} gagne`;
+  if (G.bot || G.local) store.set('bot', null);
+  if (G.local) G.wins[st.winner]++; else resultat(won);
+  say(title); fx.play(won || G.local ? 'win' : 'lose');
   await wait(1500); if (run !== epoch) return;
-  const hard = G.hard, who = PEOPLE[G.secrets[1 - G.me]].name;
+  const hard = G.hard, who = PEOPLE[G.secrets[1 - G.me]].name, { names, wins, starter } = G;
+  if (G.local) return sheet(title, `C’était bien ${PEOPLE[G.secrets[1 - st.winner]].name}. ${names[st.winner]} avait ${PEOPLE[G.secrets[st.winner]].name}.\n${bilan(names, wins)}`, [['Revanche', () => newLocal(names, wins, 1 - starter), 1], ['Menu', goHome]]);
   sheet(title, won ? `C’était bien ${who}.` : `Tu cherchais ${who}.`, G.bot ? [['Rejouer', () => newBot(hard), 1], ['Menu', goHome]] : [['Revanche', rematch, 1], ['Menu', leaveRoom]]);
 }
+
+/* ---------- sur un seul téléphone : « me » est celui qui l'a en main ---------- */
+const tour = g => replay(g.starter, g.moves, g.secrets).turn;
+async function local(g, dit) { const me = tour(g); $('talk').hidden = true; await passer(g.names[me], dit); startGame({ ...g, local: true, me, name: g.names[1 - me] }); }
+const newLocal = (names, wins, starter) => local({ names, wins, starter, moves: [], secrets: [draw24(), draw24()] });
+equipe(2, 2, names => newLocal(names, [0, 0], 0));
 
 /* ---------- contre l'ordinateur, puis à distance ---------- */
 const bot = g => { $('talk').hidden = true; startGame({ me: 0, name: 'l’ordinateur', bot: true, ...g }); };
@@ -82,4 +92,4 @@ function onRound({ first, round, me, starter, moves, setup }) {
   if (moves.length < G.moves.length) { epoch++; busy = false; G.shown = Math.min(G.shown, moves.length); } // coup refusé par le serveur
   G.moves = moves; G.secrets = secrets.map((s, i) => s ?? G.secrets[i]); if (!busy) pump();
 }
-start({ rules, id: 'qui-est-ce', title: 'Qui est-ce ?', store, onRound, resumeBot: bot, onHome() { epoch++; G = null; busy = false; } });
+start({ rules, id: 'qui-est-ce', title: 'Qui est-ce ?', store, onRound, resumeBot: g => g.local ? local(g) : bot(g), onHome() { epoch++; G = null; busy = false; } });

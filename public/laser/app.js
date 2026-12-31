@@ -4,6 +4,7 @@ import { U, LIGHT, crystal } from './cristaux.js';
 import { botMove } from './ordi.js';
 import * as fx from '../commun/fx.js';
 import { $, wait, makeStore, show, sheet, say, room, foeName, goHome, leaveRoom, rematch, resultat, start } from '../commun/coque.js';
+import { equipe, passer, bilan } from '../commun/passe.js';
 
 const store = makeStore('laser-');
 // Partie en cours : { me, starter, moves, secrets, name, bot?, hard?, shown, plan = cristaux à placer (sa mine, puis sa carte), view, sel, ended }
@@ -89,7 +90,7 @@ function pieceAt(x, y) {
 function slotAt(x, y) {
   let best = null, d = 62; for (let s = 0; s < SLOTS; s++) { const [a, b] = spot(s), n = Math.hypot(x - a, y - b); if (n < d) { d = n; best = s; } } return best;
 }
-const save = () => store.set('plan', { key: G.key, plan: G.plan, turn: G.turn });
+const save = () => { if (!G.local) return store.set('plan', { key: G.key, plan: G.plan, turn: G.turn }); G.plans[G.me] = { plan: G.plan, turn: G.turn }; keep(); }; // un seul téléphone : chacun sa carte
 const clamp = (v, m) => Math.max(0, Math.min(m, v));
 svg.onpointerdown = e => {
   if (!G || drag || !e.isPrimary) return; const [x, y] = at(e), i = editing() ? pieceAt(x, y) : -1;
@@ -122,7 +123,7 @@ $('tabFoe').onclick = () => view('foe'); $('tabMine').onclick = () => view('mine
 
 /* ---------- partie ---------- */
 function startGame(g) {
-  epoch++; busy = false; drag = null; const s = store.get('plan'), mine = s?.key === g.key && s.plan?.length === 5;
+  epoch++; busy = false; drag = null; const s = g.local ? g.plans[g.me] : store.get('plan'), mine = (g.local || s?.key === g.key) && s?.plan?.length === 5;
   G = { ...g, view: 'foe', sel: null, ended: false, shown: Math.max(0, g.moves.length - 1), turn: mine ? s.turn : [0, 0, 0, 0, 0], plan: mine ? s.plan : valid(g.secrets[g.me]) ? empty() : randomMine() };
   $('versus').textContent = 'Contre ' + g.name; $('tabFoe').textContent = 'Mine de ' + g.name; show('game'); say(''); draw(); pump();
 }
@@ -149,6 +150,7 @@ async function pump() {
     }
     if (!alive()) return; draw();
   }
+  if (G.local && !state().over && tour(G) !== G.me) { const s = state().last?.shot; if (s) await wait(900); if (alive()) local(G, s ? `${G.names[1 - tour(G)]} a tiré : ${describe(s)}` : ''); return; }
   busy = false; const st = state(), mine = st.turn === G.me; draw();
   if (picking()) return say('Cache tes cristaux');
   if (!st.ready) return say(`${G.name} cache ses cristaux…`);
@@ -159,9 +161,9 @@ async function pump() {
     await wait(Math.max(0, 900 - (Date.now() - t))); if (alive() && !busy) add(v, st.turn);
   }
 }
-const keep = () => { if (G.bot) store.set('bot', { starter: G.starter, moves: G.moves, secrets: G.secrets, hard: G.hard, key: G.key }); };
+const keep = () => { if (G.bot || G.local) store.set('bot', { starter: G.starter, moves: G.moves, secrets: G.secrets, hard: G.hard, key: G.key, local: G.local, names: G.names, wins: G.wins, plans: G.plans }); };
 function add(v, p) { G.moves.push({ p, v }); keep(); pump(); }
-function play(v) { if (!G || !myTurn(state())) return; if (G.bot) add(v, G.me); else room.link.move(room.round, G.moves.length, v); }
+function play(v) { if (!G || !myTurn(state())) return; if (G.bot || G.local) add(v, G.me); else room.link.move(room.round, G.moves.length, v); }
 $('left').onclick = () => {
   if (!G) return; if (picking()) { G.plan = randomMine(); save(); return draw(); }
   const st = state(); if (!myTurn(st) || !check(G.plan).ok) return;
@@ -172,17 +174,25 @@ $('right').onclick = () => {
   if (!G) return;
   if (!picking()) { if (G.view === 'foe' && G.sel !== null && !known(state().shots[G.me]).has(G.sel)) play('s' + G.sel); return; }
   if (!check(G.plan).ok) return; const v = encode(G.plan); G.plan = empty(); G.turn = [0, 0, 0, 0, 0]; save();
-  if (G.bot) { G.secrets[G.me] = v; keep(); draw(); pump(); } else room.link.setup(room.round, v);
+  if (G.bot || G.local) { G.secrets[G.me] = v; keep(); draw(); pump(); } else room.link.setup(room.round, v);
 };
 async function finish(st) {
   if (G.ended) return;
-  G.ended = true; G.view = 'foe'; G.sel = null; draw(); const run = epoch, won = st.winner === G.me, title = won ? 'Victoire !' : `${G.name} gagne`, l = st.last;
-  if (G.bot) store.set('bot', null); store.set('plan', null);
-  resultat(won); say(title); fx.play(won ? 'win' : 'lose');
+  G.ended = true; G.view = 'foe'; G.sel = null; draw(); const run = epoch, won = st.winner === G.me, title = G.local ? `${G.names[st.winner]} gagne` : won ? 'Victoire !' : `${G.name} gagne`, l = st.last;
+  if (G.bot || G.local) store.set('bot', null); if (!G.local) store.set('plan', null);
+  if (G.local) G.wins[st.winner]++; else resultat(won);
+  say(title); fx.play(won || G.local ? 'win' : 'lose');
   await wait(2600); if (run !== epoch) return;
-  const hard = G.hard, n = st.shots[G.me].length;
+  const hard = G.hard, n = st.shots[G.me].length, { names, wins, starter } = G;
+  if (G.local) return sheet(title, `${l.p === st.winner ? `Tout est juste, en ${st.shots[l.p].length} tirs.` : `La solution de ${names[l.p]} avait une erreur.`}\n${bilan(names, wins)}`, [['Revanche', () => newLocal(names, wins, 1 - starter), 1], ['Menu', goHome]]);
   sheet(title, l.p === G.me ? won ? `Tout est juste, en ${n} tirs.` : 'Ta solution avait une erreur.' : won ? `${G.name} s’est trompé en annonçant.` : `${G.name} a trouvé tes cristaux en ${st.shots[1 - G.me].length} tirs.`, G.bot ? [['Rejouer', () => newBot(hard), 1], ['Menu', goHome]] : [['Revanche', rematch, 1], ['Menu', leaveRoom]]);
 }
+
+/* ---------- sur un seul téléphone : « me » est celui qui l'a en main ---------- */
+const tour = g => valid(g.secrets[0]) ? valid(g.secrets[1]) ? replay(g.starter, g.moves, g.secrets).turn : 1 : 0;
+async function local(g, dit) { const me = tour(g); $('talk').hidden = true; await passer(g.names[me], dit); startGame({ ...g, local: true, me, name: g.names[1 - me] }); }
+const newLocal = (names, wins, starter) => local({ names, wins, starter, moves: [], secrets: [null, null], plans: [null, null] });
+equipe(2, 2, names => newLocal(names, [0, 0], 0));
 
 /* ---------- contre l'ordinateur, puis à distance ---------- */
 const bot = g => { $('talk').hidden = true; startGame({ me: 0, name: 'l’ordinateur', bot: true, ...g }); };
@@ -195,4 +205,4 @@ function onRound({ first, round, me, starter, moves, setup }) {
   if (moves.length < G.moves.length) { epoch++; busy = false; G.shown = Math.min(G.shown, moves.length); } // coup refusé par le serveur
   G.moves = moves; G.secrets = secrets; if (!busy) pump();
 }
-start({ rules, id: 'laser', title: 'Bataille laser', store, onRound, resumeBot: bot, onHome() { epoch++; G = null; busy = false; drag = null; } });
+start({ rules, id: 'laser', title: 'Bataille laser', store, onRound, resumeBot: g => g.local ? local(g) : bot(g), onHome() { epoch++; G = null; busy = false; drag = null; } });

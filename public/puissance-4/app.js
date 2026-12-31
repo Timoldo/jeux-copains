@@ -94,7 +94,7 @@ async function finish(st) {
 
 /* ---------- à deux sur le même écran, contre l'ordinateur, puis à distance ---------- */
 const duo = g => { $('talk').hidden = true; startGame({ me: g.starter, name: '', local: true, ...g }); };
-$('duo').onclick = () => duo({ starter: 0, moves: [], score: [0, 0] });
+$('local').onclick = () => duo({ starter: 0, moves: [], score: [0, 0] });
 const bot = g => { $('talk').hidden = true; startGame({ me: 0, name: 'l’ordinateur', bot: true, ...g }); };
 const newBot = hard => bot({ starter: Math.random() < 0.5 ? 0 : 1, moves: [], hard });
 $('botEasy').onclick = () => newBot(false); $('botHard').onclick = () => newBot(true);

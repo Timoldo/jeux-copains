@@ -3,6 +3,7 @@ import { N, SHIPS, randomFleet, encode, decode, canPlace, cellsOf, replay, botSh
 import { shipSvg } from './ships.js';
 import * as fx from '../commun/fx.js';
 import { $, wait, makeStore, show, sheet, closeSheet, say, room, foeName as friendName, goHome, leaveRoom, rematch, resultat, start } from '../commun/coque.js';
+import { equipe, passer, bilan } from '../commun/passe.js';
 
 const store = makeStore('bn-');
 // Partie en cours. G.fleets/shots = vérité ; `shown` = nombre de tirs déjà animés.
@@ -44,14 +45,14 @@ function centre(board, c) {
 
 /* ---------- placement ---------- */
 let fleet = null, locked = false;
-function placing(done) {
+function placing(done, who = '') { // who : sur un seul téléphone, on part d'une flotte au hasard pour ne pas montrer celle de l'autre
   epoch++; G = null; busy = false; locked = false;
-  fleet = decode(store.get('fleet')) || randomFleet();
-  $('game').classList.add('place'); show('game'); drawFleet(fleet); say('Place ta flotte');
+  fleet = (!who && decode(store.get('fleet'))) || randomFleet();
+  $('game').classList.add('place'); show('game'); drawFleet(fleet); say(who ? `${who}, place ta flotte` : 'Place ta flotte');
   $('ready').disabled = $('shuffle').disabled = false; $('ready').textContent = 'Prêt';
   $('ready').onclick = () => {
     if (locked) return;
-    locked = true; fx.play('tap'); store.set('fleet', encode(fleet));
+    locked = true; fx.play('tap'); if (!who) store.set('fleet', encode(fleet));
     $('ready').disabled = $('shuffle').disabled = true; done(fleet);
   };
 }
@@ -115,6 +116,7 @@ function startGame(g) {
   $('versus').textContent = 'Contre ' + g.name;
   // au retour dans une partie, on ne rejoue que le tout dernier tir
   G.shown = Math.max(0, g.shots.length - 1);
+  if (g.local) { G.shown = g.shots.length; while (G.shown && g.shots[G.shown - 1].p !== g.me) G.shown--; } // et toute la série de l'autre quand on reçoit le téléphone
   drawGame(G.shown); say(''); pump();
 }
 const myTurn = () => { if (!G || busy || G.ended || G.shown < G.shots.length) return false; const s = replay(G.fleets, G.starter, G.shots); return s.winner === null && s.turn === G.me; };
@@ -146,8 +148,9 @@ async function pump() {
     await wait(onFoe && ev.hit && st.winner === null ? 120 : 520);
     if (!alive()) return;
   }
-  busy = false;
   const st = replay(g.fleets, g.starter, g.shots);
+  if (g.local && st.winner === null && st.turn !== g.me) { await wait(600); if (alive()) local(g); return; }
+  busy = false;
   if (st.winner !== null) return finish(st);
   const me = st.turn === g.me; $('foe').classList.toggle('idle', !me);
   if (g.turnSaid !== st.turn) {
@@ -159,20 +162,22 @@ async function pump() {
   }
 }
 function addShot(c, p) { G.shots.push({ p, c }); saveBot(); pump(); }
-function saveBot() { store.set('bot', { bot: G.bot, starter: G.starter, fleets: G.fleets.map(encode), shots: G.shots }); }
+function saveBot() { store.set('bot', { bot: G.bot, local: G.local, names: G.names, wins: G.wins, starter: G.starter, fleets: G.fleets.map(encode), shots: G.shots }); }
 function fire(c) {
   if (!myTurn() || replay(G.fleets, G.starter, G.shots).marks[1 - G.me][c]) return;
-  if (G.bot) addShot(c, G.me); else room.link.shot(room.round, G.shots.length, c);
+  if (G.bot || G.local) addShot(c, G.me); else room.link.shot(room.round, G.shots.length, c);
 }
 async function finish(st) {
   if (G.ended) return;
   G.ended = true; const won = st.winner === G.me, mine = epoch, foe = 1 - G.me;
-  if (G.bot) store.set('bot', null);
-  resultat(won); $('foe').classList.remove('idle'); say(won ? 'Victoire !' : 'Défaite'); fx.play(won ? 'win' : 'lose');
+  if (G.bot || G.local) store.set('bot', null);
+  if (G.local) G.wins[st.winner]++; else resultat(won);
+  $('foe').classList.remove('idle'); say(won ? 'Victoire !' : 'Défaite'); fx.play(won ? 'win' : 'lose');
   if (!won) G.fleets[foe].forEach((s, i) => { if (!st.sunk[foe].includes(i)) $('foe').append(shipEl(i, s, 'ghost')); });
   await wait(won ? 900 : 1900); if (mine !== epoch) return;
   const shots = st.events.filter(e => e.p === G.me), hits = shots.filter(e => e.hit).length, level = G.bot;
   const text = `${shots.length} tirs, ${shots.length ? Math.round(100 * hits / shots.length) : 0} % dans le mille.`;
+  if (G.local) { const { names, wins, starter } = G; return sheet(`${names[st.winner]} gagne`, `${text}\n${bilan(names, wins)}`, [['Revanche', () => newLocal(names, wins, 1 - starter), 1], ['Menu', goHome]]); }
   sheet(won ? 'Victoire !' : `${G.name} gagne`, text, level
     ? [['Rejouer', () => newBot(level), 1], ['Menu', goHome]]
     : [['Revanche', rematch, 1], ['Voir les grilles', offerRematch], ['Menu', leaveRoom]]);
@@ -207,11 +212,22 @@ function newBot(bot) {
   placing(f => { startGame({ bot, name: botName(bot), me: 0, starter: Math.random() < 0.5 ? 0 : 1, fleets: [f.map(s => ({ ...s })), randomFleet()], shots: [] }); saveBot(); });
 }
 function resumeBot(s) {
+  if (s.local) { const fleets = s.fleets.map(decode); if (fleets.includes(null)) { store.set('bot', null); return goHome(); } return local({ ...s, fleets }); }
   const fleets = s.fleets.map(decode); if (fleets.includes(null)) { store.set('bot', null); return goHome(); }
   startGame({ ...s, fleets, me: 0, name: botName(s.bot) });
 }
 $('botEasy').onclick = () => newBot('easy'); $('botHard').onclick = () => newBot('hard');
 addEventListener('contextmenu', e => { if (e.target.closest('.board')) e.preventDefault(); });
+
+/* ---------- sur un seul téléphone : « me » est celui qui l'a en main ---------- */
+async function local(g) { const me = replay(g.fleets, g.starter, g.shots).turn; $('talk').hidden = true; await passer(g.names[me]); startGame({ ...g, local: true, me, name: g.names[1 - me], turnSaid: null }); }
+async function newLocal(names, wins, starter) {
+  $('talk').hidden = true; const fleets = [];
+  for (const p of [0, 1]) { await passer(names[p]); $('versus').textContent = 'Contre ' + names[1 - p]; fleets.push(await new Promise(ok => placing(f => ok(f.map(s => ({ ...s }))), names[p]))); }
+  G = { local: true, names, wins, starter, fleets, shots: [] }; saveBot();
+  if (starter) startGame({ ...G, me: 1, name: names[0], turnSaid: null }); else local(G); // celui qui vient de placer commence : il a déjà le téléphone
+}
+equipe(2, 2, names => newLocal(names, [0, 0], 0));
 
 /* ---------- à distance ---------- */
 let stage = ''; // 'place' puis 'play', pour la manche en cours

@@ -21,7 +21,7 @@ for (let k = 0; ; k++) {
 }
 await pic(C, 'puissance-4-ordi');
 // à deux sur le même écran : chacun son tour, reprise, score, revanche où l'autre commence, rien au compte
-const D = await phone('D', 'iPhone SE'); await D.goto(`${URL_JEUX}puissance-4/`); await pic(D, 'puissance-4-accueil-se'); await D.tap('#duo');
+const D = await phone('D', 'iPhone SE'); await D.goto(`${URL_JEUX}puissance-4/`); await pic(D, 'puissance-4-accueil-se'); await D.tap('#local');
 const says = t => D.waitForFunction(t => document.getElementById('status').textContent === t, t);
 const drop = async (cols, team) => { for (const c of cols) { await says(`${['Rouge', 'Jaune'][team]}, à toi !`); await play(D, c); team = 1 - team; } };
 await drop([0, 1, 0], 0); await says('Jaune, à toi !'); await D.reload(); await D.tap('#resume'); await says('Jaune, à toi !'); await pic(D, 'puissance-4-meme-ecran');

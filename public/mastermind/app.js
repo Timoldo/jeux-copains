@@ -2,6 +2,7 @@ import rules from './aide.js';
 import { TRIES, SIZE, COLORS, valid, replay, randomCode, botMove } from './regles.js';
 import * as fx from '../commun/fx.js';
 import { $, wait, makeStore, show, sheet, say, room, foeName, goHome, leaveRoom, rematch, resultat, start } from '../commun/coque.js';
+import { equipe, passer, bilan } from '../commun/passe.js';
 
 const store = makeStore('mastermind-');
 // Partie en cours : { me, starter, moves, secrets, name, bot?, hard?, shown, draft = essai en préparation, ended }
@@ -54,6 +55,7 @@ async function pump() {
     draw(st.last); fx.play('tap'); if (!st.over && st.turn !== G.me) say(`${G.name} réfléchit…`); await wait(500); if (!alive()) return;
     fx.play('turn'); await wait(250); if (!alive()) return;
   }
+  if (G.local && !state().over && tour(G) !== G.me) { const l = state().last; if (l) await wait(1500); if (alive()) local(G, l ? `${G.names[l.p]} : ${l.good} bien placé${l.good > 1 ? 's' : ''}, ${l.near} mal placé${l.near > 1 ? 's' : ''}` : ''); return; }
   busy = false; const st = state(), mine = st.turn === G.me; draw();
   if (!valid(G.secrets[G.me])) return say('Choisis ton code secret');
   if (!st.ready) return say(`${G.name} choisit son code…`);
@@ -62,7 +64,7 @@ async function pump() {
   say(mine ? lastChance ? 'Dernière chance !' : 'À toi de deviner' : `${G.name} réfléchit…`);
   if (!mine && G.bot) { await wait(900 + Math.random() * 600); if (alive() && !busy) add(botMove(st.tries[st.turn], G.hard), st.turn); }
 }
-const save = () => { if (G.bot) store.set('bot', { starter: G.starter, moves: G.moves, secrets: G.secrets, hard: G.hard }); };
+const save = () => { if (G.bot || G.local) store.set('bot', { starter: G.starter, moves: G.moves, secrets: G.secrets, hard: G.hard, local: G.local, names: G.names, wins: G.wins }); };
 function add(v, p) { G.moves.push({ p, v }); save(); pump(); }
 $('palette').onclick = e => {
   const c = e.target.closest('button')?.dataset.c; if (c === undefined || !G || G.ended) return;
@@ -79,21 +81,30 @@ $('ok').onclick = () => {
   const v = G.draft;
   if (!valid(G.secrets[G.me])) {
     G.draft = '';
-    if (G.bot) { G.secrets[G.me] = v; save(); draw(); pump(); } else room.link.setup(room.round, v);
+    if (G.bot || G.local) { G.secrets[G.me] = v; save(); draw(); pump(); } else room.link.setup(room.round, v);
     return;
   }
   const st = state(); if (busy || st.over || st.turn !== G.me) return;
-  if (G.bot) add(v, G.me); else room.link.move(room.round, G.moves.length, v);
+  if (G.bot || G.local) add(v, G.me); else room.link.move(room.round, G.moves.length, v);
 };
 async function finish(st) {
   if (G.ended) return;
-  G.ended = true; draw(); const run = epoch, won = st.winner === G.me, tie = st.winner === null, title = tie ? 'Égalité' : won ? 'Victoire !' : `${G.name} gagne`;
-  if (G.bot) store.set('bot', null);
-  resultat(tie ? null : won); say(title); if (!tie) fx.play(won ? 'win' : 'lose');
+  G.ended = true; draw(); const run = epoch, won = st.winner === G.me, tie = st.winner === null, title = tie ? 'Égalité' : G.local ? `${G.names[st.winner]} gagne` : won ? 'Victoire !' : `${G.name} gagne`;
+  if (G.bot || G.local) store.set('bot', null);
+  if (!G.local) resultat(tie ? null : won); else if (!tie) G.wins[st.winner]++;
+  say(title); if (!tie) fx.play(won || G.local ? 'win' : 'lose');
   await wait(1300); if (run !== epoch) return;
-  const hard = G.hard, n = st.tries[G.me].length, code = [...G.secrets[1 - G.me]].map(c => TINTS[c][2]).join(', ');
-  sheet(title, st.found[G.me] ? `Tu as percé le code en ${n} essai${n > 1 ? 's' : ''}${tie ? `, ${G.name} aussi` : ''}.` : `Le code était : ${code}.`, G.bot ? [['Rejouer', () => newBot(hard), 1], ['Menu', goHome]] : [['Revanche', rematch, 1], ['Menu', leaveRoom]]);
+  const code = p => [...G.secrets[p]].map(c => TINTS[c][2]).join(', ');
+  if (G.local) { const { names, wins, starter } = G; return sheet(title, [0, 1].map(p => `${names[p]} : ${st.found[p] ? `trouvé en ${st.tries[p].length} essai${st.tries[p].length > 1 ? 's' : ''}` : `pas trouvé (${code(1 - p)})`}`).join('\n') + '\n' + bilan(names, wins), [['Revanche', () => newLocal(names, wins, 1 - starter), 1], ['Menu', goHome]]); }
+  const hard = G.hard, n = st.tries[G.me].length;
+  sheet(title, st.found[G.me] ? `Tu as percé le code en ${n} essai${n > 1 ? 's' : ''}${tie ? `, ${G.name} aussi` : ''}.` : `Le code était : ${code(1 - G.me)}.`, G.bot ? [['Rejouer', () => newBot(hard), 1], ['Menu', goHome]] : [['Revanche', rematch, 1], ['Menu', leaveRoom]]);
 }
+
+/* ---------- sur un seul téléphone : « me » est celui qui l'a en main ---------- */
+const tour = g => valid(g.secrets[0]) ? valid(g.secrets[1]) ? replay(g.starter, g.moves, g.secrets).turn : 1 : 0;
+async function local(g, dit) { const me = tour(g); $('talk').hidden = true; await passer(g.names[me], dit); startGame({ ...g, local: true, me, name: g.names[1 - me] }); }
+const newLocal = (names, wins, starter) => local({ names, wins, starter, moves: [], secrets: [null, null] });
+equipe(2, 2, names => newLocal(names, [0, 0], 0));
 
 /* ---------- contre l'ordinateur, puis à distance ---------- */
 const bot = g => { $('talk').hidden = true; startGame({ me: 0, name: 'l’ordinateur', bot: true, ...g }); };
@@ -106,4 +117,4 @@ function onRound({ first, me, starter, moves, setup }) {
   if (moves.length < G.moves.length) { epoch++; busy = false; G.shown = Math.min(G.shown, moves.length); } // coup refusé par le serveur
   G.moves = moves; G.secrets = secrets; if (!busy) pump();
 }
-start({ rules, id: 'mastermind', title: 'Mastermind', store, onRound, resumeBot: bot, onHome() { epoch++; G = null; busy = false; } });
+start({ rules, id: 'mastermind', title: 'Mastermind', store, onRound, resumeBot: g => g.local ? local(g) : bot(g), onHome() { epoch++; G = null; busy = false; } });

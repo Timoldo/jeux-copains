@@ -18,7 +18,8 @@
   <div class="menu">
     <button id="resume" class="btn main" hidden>Reprendre la partie</button>
     <button id="goFriend" class="btn main">Jouer avec des amis</button>
-    <p>De 2 à 8 joueurs, chacun sur son téléphone. Plus tu devines vite, plus tu marques.</p>
+    <button id="local" class="btn">Un seul téléphone</button>
+    <p>De 2 à 8 joueurs. Plus tu devines vite, plus tu marques.</p>
     <a class="back" href="../">Tous les jeux</a>
   </div>
 </main>
@@ -29,6 +30,7 @@
   <div id="word" aria-live="polite"></div>
   <div id="stage"><div id="sheetPaper"><canvas id="paper" width="1024" height="1024"></canvas><div id="feed" aria-live="polite"></div><div id="cover" hidden></div></div></div>
   <div id="tools" hidden></div>
+  <div id="oral" class="row" hidden><button id="peek" class="btn">Revoir le mot</button><button id="found" class="btn main">Trouvé !</button></div>
   <form id="guess" hidden><input id="text" maxlength="30" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send" placeholder="Ta réponse" aria-label="Ta réponse"><button class="btn main">Envoyer</button></form>
 </main>
 <script type="module" src="app.js"></script>

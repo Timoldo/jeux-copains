@@ -59,3 +59,9 @@ button.back{border:0;background:none;text-decoration:underline;cursor:pointer}.l
 #rules header,#cheat header{margin-inline:0}
 .face{flex:none;width:34px;height:34px;border-radius:50%;overflow:hidden}.face svg{display:block;width:100%;height:100%}#bar .face{margin-right:7px;box-shadow:0 0 0 2px #fff}
 #lobbyList li{display:flex;align-items:center;gap:8px}#lobbyList li:has(svg){padding-left:6px}
+/* un seul téléphone : les noms, puis le rideau */
+#sheetText{white-space:pre-line}#equipe .form{padding-bottom:16px}#equipeNoms{display:grid;gap:10px}#equipeNoms div{display:flex;align-items:center;gap:6px}
+#passe{position:fixed;inset:0;z-index:9;display:flex;flex-direction:column;align-items:center;background:var(--sea);padding:env(safe-area-inset-top,0px) max(16px,env(safe-area-inset-right,0px)) max(14px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+#passe>div{margin-block:auto;width:100%;max-width:440px;display:grid;gap:10px;text-align:center;font-size:18px}
+#passeNom{font-size:clamp(40px,13vw,60px);overflow-wrap:anywhere;line-height:1.05}#passeOk{margin-top:18px}
+#passeDit{font-weight:650;margin-bottom:22px;white-space:pre-line}#passeDit:empty,#passeNote:empty{display:none}

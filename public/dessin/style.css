@@ -33,3 +33,4 @@ h1{font-size:clamp(33px,10vw,54px)}
 #word.long{font-size:14px;gap:8px}
 /* clavier ouvert : toute la place pour le dessin et la réponse */
 .kb #bar,.kb #players,.kb #status{display:none}#game.kb{padding-block:6px}.kb #feed p{font-size:12px;padding:0 8px}
+#oral{flex:none;max-width:460px}#oral .btn{min-height:46px}#cover.r .btn{margin-top:8px;text-transform:none}
