@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Échecs</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#24303d">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../icons/180.png">
+<link rel="icon" href="../icons/192.png">
+<link rel="stylesheet" href="../commun/base.css">
+<link rel="stylesheet" href="style.css">
+<script src="../commun/style.js"></script>
+</head>
+<body>
+<main id="home" class="screen">
+  <img class="scene" src="affiche.svg" alt="">
+  <h1>Échecs</h1>
+  <div class="menu">
+    <button id="resume" class="btn main" hidden>Reprendre la partie</button>
+    <button id="goFriend" class="btn main">Jouer avec un ami</button>
+    <button id="suivre" class="btn">Suivre une vraie partie</button>
+    <button id="local" class="btn">Un seul téléphone</button>
+    <div class="row trois" role="group" aria-label="Contre l'ordinateur">
+      <button data-n="0" class="btn">Ordi facile</button><button data-n="1" class="btn">Ordi moyen</button><button data-n="2" class="btn">Ordi fort</button>
+    </div>
+    <a class="back" href="../">Tous les jeux</a>
+  </div>
+</main>
+<main id="photos" class="screen" hidden>
+  <header><button class="icon" data-retour aria-label="Retour"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Suivre une vraie partie</h2></header>
+  <div class="colonne">
+    <p>Prends 3 photos de l'échiquier, de trois endroits différents. Tout le plateau doit se voir, un peu d'en haut.</p>
+    <div id="vues"></div>
+    <p id="lecture" role="status"></p>
+    <button id="suite" class="btn main" hidden>Continuer</button>
+    <button id="main" class="btn">Placer les pièces à la main</button>
+    <p class="petit">Tes photos restent sur ton téléphone.</p>
+  </div>
+</main>
+<main id="pose" class="screen" hidden>
+  <header><button class="icon" data-retour aria-label="Retour"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>C'est la bonne position ?</h2></header>
+  <p id="poseDit" role="status"></p>
+  <div id="poseBord"></div>
+  <div id="palette" role="group" aria-label="Pièce à poser"></div>
+  <div class="ligne"><button id="quart" class="btn">Tourner</button><button id="vider" class="btn">Vider</button><button id="depart" class="btn">Départ</button></div>
+  <div class="ligne" id="aqui" role="group" aria-label="À qui de jouer ?"><button class="btn" data-c="w">Aux Blancs</button><button class="btn" data-c="b">Aux Noirs</button></div>
+  <button id="ok" class="btn main">C'est parti</button>
+</main>
+<main id="game" class="screen" hidden>
+  <header id="bar"></header>
+  <p id="status" role="status" aria-live="polite"></p>
+  <div id="table"><div id="barre" role="img" hidden><i></i><b></b></div><div id="board"></div></div>
+  <p id="avis" hidden></p>
+  <p id="coups" aria-label="Coups joués" tabindex="0"></p>
+  <div id="tools"></div>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>

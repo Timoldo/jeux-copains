@@ -170,6 +170,57 @@
         }
       }
     },
+    "avis": {
+      ".read": "query.orderByKey === true && query.startAt === \"!CLE_AVIS\"",
+      "$id": {
+        ".read": "root.child('cles').child($id).isString() && query.orderByKey === true && query.startAt === '!' + root.child('cles').child($id).val()",
+        ".write": "newData.parent().parent().child('preuves').child($id).isString() && newData.parent().parent().child('preuves').child($id).val() !== root.child('preuves').child($id).val() && !newData.exists()",
+        "$k": {
+          ".write": "newData.parent().parent().parent().child('preuves').child($id).isString() && newData.parent().parent().parent().child('preuves').child($id).val() !== root.child('preuves').child($id).val() && root.child('cles').child($id).exists() && (!newData.exists() || !data.exists())",
+          ".validate": "$k.matches(/^a[0-4]$/) && newData.hasChildren(['g', 'm', 't'])",
+          "g": {
+            ".validate": "newData.val() === 'jeu' || newData.val() === 'bug' || newData.val() === 'idee'"
+          },
+          "m": {
+            ".validate": "newData.isString() && newData.val().length >= 3 && newData.val().length <= 500"
+          },
+          "t": {
+            ".validate": "newData.val() === now || newData.val() === data.val()"
+          },
+          "rep": {
+            ".write": "newData.parent().parent().parent().parent().child('lecteur/preuve/at').val() === now && newData.exists() && root.child('avis').child($id).child($k).exists()",
+            ".validate": "newData.hasChildren(['e', 'm']) && newData.parent().parent().parent().parent().child('lecteur/preuve/at').val() === now",
+            "e": {
+              ".validate": "newData.val() === 'fait' || newData.val() === 'non' || newData.val() === 'lu'"
+            },
+            "m": {
+              ".validate": "newData.isString() && newData.val().length <= 300"
+            },
+            "$other": {
+              ".validate": false
+            }
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
+    },
+    "lecteur": {
+      "preuve": {
+        ".write": "newData.child('k').val() === \"CLE_AVIS\"",
+        ".validate": "newData.hasChildren(['k', 'at'])",
+        "k": {
+          ".validate": "newData.isString()"
+        },
+        "at": {
+          ".validate": "newData.val() === now"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
     "rooms": {
       ".read": "query.orderByKey === true && query.startAt === \"!MOT_DE_PASSE\"",
       "$code": {

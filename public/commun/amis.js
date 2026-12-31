@@ -83,7 +83,7 @@ export const oublierInvitation = lui => signer({ [`reseau/${acces().id}/${lui}/i
 // ce qu'il faut effacer avec le compte
 export async function effacerTout() {
   const { id, k } = acces(), { fb, db, limit } = await base(), lire = async p => (await limit(fb.get(fb.query(fb.ref(db, p), fb.orderByKey(), fb.startAt('!' + k))))).val() || {};
-  const [boite, amis, groupes] = await Promise.all([lire('reseau/' + id), lire(`comptes/${id}/amis`), lire(`comptes/${id}/groupes`)]), t = {};
+  const [boite, amis, groupes] = await Promise.all([lire('reseau/' + id), lire(`comptes/${id}/amis`), lire(`comptes/${id}/groupes`)]), t = { [`avis/${id}`]: null };
   for (const i of new Set([...Object.keys(boite), ...Object.keys(amis)])) { t[`reseau/${id}/${i}`] = null; t[`reseau/${i}/${id}`] = null; }
   for (const g of Object.keys(groupes)) { // un groupe déjà supprimé par son chef n'a plus rien à effacer
     const x = await limit(fb.get(fb.query(fb.ref(db, 'groupes/' + g), fb.orderByKey(), fb.startAt('!' + k), fb.endAt('~' + id)))).then(v => v.val(), () => null); if (x) t[x.chef === id ? 'groupes/' + g : `groupes/${g}/m/${id}`] = null;

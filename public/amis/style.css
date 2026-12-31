@@ -12,3 +12,6 @@ dialog{width:min(560px,100%);max-width:none;max-height:85dvh;margin:auto auto 0;
 dialog p{margin:0}dialog p:empty{display:none}#choixL{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}#choixL button{height:auto;padding:0 0 10px;overflow:hidden;font-size:16px;line-height:1.2;background:#eef3f4;color:#0d2f3a;border-radius:14px}
 #choixL img{display:block;width:100%;aspect-ratio:3/2;object-fit:cover;margin-bottom:8px}#choixL .pic{margin:10px auto 6px}
 :root[data-style=galerie] dialog{background:#fff}:root[data-style=seance] dialog{background:#202222}main:not(.screen) #choixL button{border-radius:14px}:root[data-style=seance] main #choixL button{background:#2d3030;color:#f4f4f1}:root[data-style=galerie] main #choixL button{background:#f0f1ef;color:#17191c}
+/* idées */
+textarea{width:100%;font:inherit;font-size:18px;padding:12px 16px;border:0;border-radius:12px;background:#eef3f4;color:var(--ink);box-shadow:inset 0 0 0 2px #0d2f3a30;resize:vertical}:root[data-style=seance] textarea{background:#2d3030;box-shadow:none}:root[data-style=galerie] textarea{background:#f0f1ef;box-shadow:none}
+#genre{gap:6px}#genre button{flex:1 1 auto;min-width:0;height:46px;padding:0 6px;font-size:15px;opacity:.6}#genre [aria-pressed=true]{opacity:1}#liste li>div{flex:1 1 200px}#liste small{margin-top:3px}

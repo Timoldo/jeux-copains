@@ -1,0 +1,6 @@
+stockfish-19-lite-single.* : Stockfish.js 19, GPLv3, https://github.com/nmrugg/stockfish.js (code source et licence)
+chesscam-v6.tflite : ChessCam MobileNetV4 v6, MIT, https://huggingface.co/PBatch23888/chesscam-mobilenetv4
+photo.js, worker.js : @chesscam/recorder 0.6.0, MIT, https://github.com/Pbatch/ChessCamRecorder
+litert_wasm_* : LiteRT.js 2.6.0, Apache-2.0, https://www.npmjs.com/package/@litertjs/core
+chess.js : BSD-2-Clause, Copyright (c) Jeff Hlywa, https://github.com/jhlywa/chess.js
+../pieces.js : Cburnett, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/Category:SVG_chess_pieces

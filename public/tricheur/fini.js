@@ -28,6 +28,7 @@ const JEUX = {
     const fleets = [0, 1].map(p => m.decode(R.fleets?.[p])); return fleets.every(Boolean) && m.replay(fleets, starter, list(R.shots)).winner !== null;
   }),
   'puissance-4': simple(() => import('../puissance-4/regles.js')),
+  echecs: simple(() => import('../echecs/regles.js')),
   othello: simple(() => import('../othello/regles.js')),
   mastermind: simple(() => import('../mastermind/regles.js')),
   'qui-est-ce': simple(() => import('../qui-est-ce/regles.js')),

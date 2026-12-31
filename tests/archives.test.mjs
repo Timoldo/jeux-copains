@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { finie, manche } from '../public/tricheur/fini.js';
 import * as bn from '../public/bataille/engine.js';
 import * as p4 from '../public/puissance-4/regles.js';
+import * as ech from '../public/echecs/regles.js';
 import * as oth from '../public/othello/regles.js';
 import * as mm from '../public/mastermind/regles.js';
 import * as qui from '../public/qui-est-ce/regles.js';
@@ -24,6 +25,7 @@ const ALL = [
     return { fleets: f.map(bn.encode), shots };
   } },
   duo('puissance-4', null, s => finish(m => p4.replay(s, m), st => [st.turn, String(p4.botMove(st.board, st.turn))])),
+  duo('echecs', null, s => finish(m => ech.replay(s, m), st => { const l = Object.entries(ech.permis(st.fen).l).flatMap(([a, b]) => b.map(c => a + c)), v = l[Math.floor(Math.random() * l.length)]; return [st.turn, Math.random() < .01 ? 'x' : v + (ech.permis(st.fen).promo.has(v) ? 'q' : '')]; })),
   duo('othello', null, s => finish(m => oth.replay(s, m), st => [st.turn, String(oth.botMove(st.board, st.turn))])),
   duo('mastermind', () => [mm.randomCode(), mm.randomCode()], (s, S) => finish(m => mm.replay(s, m, S), st => [st.turn, mm.botMove(st.tries[st.turn], true)])),
   duo('qui-est-ce', () => ['3', '17'], (s, S) => finish(m => qui.replay(s, m, S), st => [st.turn, qui.botMove(st.up[st.turn], true)])),
